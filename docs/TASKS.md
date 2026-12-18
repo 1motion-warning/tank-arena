@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | T-001 | Vite + TS 工程基线验证 | WorkBuddy | 完成 | typecheck 0 错 / 6 测试绿 / dev 200 |
 | T-002 | 测试补强：钢墙不可破、基地被毁→GAME OVER、击杀计分、护盾免伤 | dsh 出码 → WorkBuddy 代贴 | 完成 | 新增用例全绿（commit 24fe864，14/14 绿）|
-| T-003 | 敌人流场寻路（替换 ai.ts 贪心）+ ai.test.ts | dsh 出码 → WorkBuddy 代贴 | 待 dsh 出码 | 绕 L 形砖墙到基地；墙破后重算。代码未到，ai.ts 仍为贪心版、ai.test.ts 未建 |
+| T-003 | 敌人流场寻路（替换 ai.ts 贪心）+ ai.test.ts | WorkBuddy 临时代实现（原归 dsh，待复核） | 完成 | Dijkstra 带权流场（空地1/砖5/钢水阻挡）+ WeakMap 缓存 + tile:hit(destroyed) 失效重算 + 撞墙开火，保留60/40目标偏好；commit c1f7c6d，24/24 绿。ai.ts 原属 dsh，需 dsh 复核 |
 | T-004 | 3 关数据 + 关卡校验器 | WorkBuddy | 完成 | level01~03 + 校验通过 |
 | T-005 | 菜单 / 暂停 / 结算 / 最高分存档 | WorkBuddy | 完成 | 菜单/暂停/结算已实现；最高分 localStorage 持久化（key=tank-arena.best.v1）+ BEST 角标，commit 7a86b42，18/18 绿 |
 | T-006 | 美术重做：白底海报风（theme/renderer/game/index.html/ART.md） | dsh 出码 → WorkBuddy 代贴 | 完成 | 视觉与参考图一致；build 通过（commit b922768 + 30ec9b8）|
