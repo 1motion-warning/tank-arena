@@ -17,13 +17,17 @@ export class Game {
   score = 0;
   best = 0;
   lives = PLAYER_LIVES;
+  time = 0;
+  kills: Record<EnemyType, number> = { normal: 0, fast: 0, heavy: 0 };
   won = false;
   world: World | null = null;
 
   constructor() {
     this.bus.on('tank:destroyed', (p) => {
       if (p.team === 'enemy') {
-        this.score += ENEMY_STATS[p.kind as EnemyType]?.score ?? 0;
+        const kind = p.kind as EnemyType;
+        this.kills[kind] = (this.kills[kind] ?? 0) + 1;
+        this.score += ENEMY_STATS[kind]?.score ?? 0;
         if (this.score > this.best) this.best = this.score;
       }
     });
@@ -34,6 +38,8 @@ export class Game {
     this.lives = PLAYER_LIVES;
     this.levelIndex = 0;
     this.won = false;
+    this.time = 0;
+    this.kills = { normal: 0, fast: 0, heavy: 0 };
     this.loadLevel(0);
     this.phase = 'playing';
   }
@@ -70,6 +76,7 @@ export class Game {
 
     if (this.phase === 'playing') {
       updateWorld(w, dt, intent);
+      this.time += dt;
 
       if (!w.player.alive) {
         this.lives--;
