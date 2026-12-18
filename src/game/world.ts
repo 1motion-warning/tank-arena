@@ -1,4 +1,4 @@
-import type { Bullet, GameEvents, Intent, Particle, Tank } from '../types';
+import type { Bullet, GameEvents, Intent, Particle, Powerup, Tank } from '../types';
 import { EventBus } from '../core/eventbus';
 import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
@@ -9,6 +9,7 @@ import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
 import { updateSpawner } from './systems/spawner';
 import { updateParticles } from './systems/fx';
+import { updatePowerups } from './systems/powerup';
 
 export interface World {
   level: ParsedLevel;
@@ -17,11 +18,13 @@ export interface World {
   player: Tank;
   enemies: Tank[];
   bullets: Bullet[];
+  powerups: Powerup[];
   particles: Particle[];
   spawnIndex: number;
   spawnTimer: number;
   shake: number;
   baseDestroyed: boolean;
+  doubleShot: number;
   nextId: number;
   rng: Rng;
   bus: EventBus<GameEvents>;
@@ -39,11 +42,13 @@ export function createWorld(
     player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', PLAYER_STATS),
     enemies: [],
     bullets: [],
+    powerups: [],
     particles: [],
     spawnIndex: 0,
     spawnTimer: 0.5,
     shake: 0,
     baseDestroyed: false,
+    doubleShot: 0,
     nextId: 2,
     rng: new Rng(seed),
     bus,
@@ -59,6 +64,8 @@ export function updateWorld(world: World, dt: number, intent: Intent): void {
     if (intent.fire) fire(world, p);
   }
 
+  if (world.doubleShot > 0) world.doubleShot -= dt;
+
   for (const e of world.enemies) {
     if (!e.alive) continue;
     e.cd -= dt;
@@ -67,6 +74,7 @@ export function updateWorld(world: World, dt: number, intent: Intent): void {
 
   updateBullets(world, dt);
   updateSpawner(world, dt);
+  updatePowerups(world, dt);
   updateParticles(world, dt);
   world.shake *= 0.88;
 }

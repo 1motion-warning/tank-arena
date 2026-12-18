@@ -135,6 +135,8 @@ export class Renderer {
     for (const e of w.enemies) if (e.alive) this.drawTank(ctx, e);
     if (w.player.alive) this.drawTank(ctx, w.player);
 
+    this.drawPowerups(ctx, w);
+
     ctx.fillStyle = INK;
     for (const b of w.bullets) {
       ctx.beginPath();
@@ -214,6 +216,31 @@ export class Renderer {
         }
       }
     }
+  }
+
+  private drawPowerups(ctx: CanvasRenderingContext2D, w: World): void {
+    const S = SCALE;
+    for (const p of w.powerups) {
+      if (p.ttl < 3 && Math.floor(p.ttl * 8) % 2 === 0) continue; // 快消失时闪烁
+      const color = p.type === 'shield' ? TANK_COLORS.fast
+        : p.type === 'doubleShot' ? TANK_COLORS.player
+        : TANK_COLORS.normal;
+      const glyph = p.type === 'shield' ? 'S' : p.type === 'doubleShot' ? 'D' : 'G';
+      const x = p.x * S;
+      const y = p.y * S;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      roundRectPath(ctx, x, y, 16 * S, 16 * S, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = WHITE;
+      ctx.font = `700 20px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(glyph, x + 8 * S, y + 8 * S + 1);
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   }
 
   private drawTank(ctx: CanvasRenderingContext2D, t: Tank): void {
@@ -374,6 +401,27 @@ export class Renderer {
       ly += 18;
     }
 
+    // 生效中的增益（T-007）
+    let by = y + 366;
+    if (w.player.shield > 0) {
+      ctx.fillStyle = INK;
+      ctx.font = `600 9px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('SHIELD', x + 10, by);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${w.player.shield.toFixed(1)}s`, x + pw - 10, by);
+      by += 16;
+    }
+    if (w.doubleShot > 0) {
+      ctx.fillStyle = INK;
+      ctx.font = `600 9px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('DOUBLE SHOT', x + 10, by);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${w.doubleShot.toFixed(1)}s`, x + pw - 10, by);
+      by += 16;
+    }
+
     ctx.textAlign = 'left';
   }
 
@@ -409,6 +457,7 @@ export class Renderer {
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 10px ${FONT}`;
     ctx.fillText(`STAGE ${game.levelIndex + 1}/3`, VIEW_W - 24, y + 22);
+    ctx.fillText(`BEST ${String(game.best).padStart(5, '0')}`, VIEW_W - 24, y + 40);  // ← 新增
   }
 
   private drawGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {

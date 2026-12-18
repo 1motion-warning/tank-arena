@@ -6,12 +6,15 @@ import {
 import type { World } from '../world';
 import { bulletBox, rectOverlap, tankHitbox } from './collision';
 import { explode, spawnDust } from './fx';
+import { maybeDropPowerup } from './powerup';
 
 export function fire(world: World, t: Tank): void {
   if (t.cd > 0 || !t.alive) return;
   let mine = 0;
   for (const b of world.bullets) if (b.ownerId === t.id) mine++;
-  if (mine >= t.maxBullets) return;
+  const cap = t.team === 'player' && world.doubleShot > 0 ? 2 : t.maxBullets;
+  if (mine >= cap) return;
+
   t.cd = t.fireRate;
   const [dx, dy] = DIRS[t.dir];
   world.bullets.push({
@@ -115,4 +118,5 @@ export function killTank(world: World, t: Tank): void {
   explode(world, t.x + 8, t.y + 8);
   world.shake = Math.max(world.shake, 4);
   world.bus.emit('tank:destroyed', { id: t.id, x: t.x + 8, y: t.y + 8, team: t.team, kind: t.kind });
+  if (t.team === 'enemy') maybeDropPowerup(world, t.x + 8, t.y + 8);
 }

@@ -49,6 +49,7 @@ export class Sfx {
   private bgmStep = 0;
   private bgmNext = 0;
   private keysBound = false;
+  private bgmOn = true;   // T-009b：BGM 开关（menu/paused 关，playing 开）
 
   constructor() {
     this.bindKeys();
@@ -88,7 +89,7 @@ export class Sfx {
       this.applyVolume(true);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
-    this.startBgm();
+    if (this.bgmOn) this.startBgm();
   }
 
   /** 兼容原调用；未解锁时静默返回。 */
@@ -107,6 +108,20 @@ export class Sfx {
 
   get muted(): boolean { return this.prefs.muted; }
   get volume(): number { return this.prefs.volume; }
+
+  /** T-009b：按游戏阶段开关 BGM（仅 playing 播放）。未解锁时只记状态，unlock 后会按此启动。 */
+  setBgm(on: boolean): void {
+    if (this.bgmOn === on) return;
+    this.bgmOn = on;
+    if (!on) {
+      if (this.bgmTimer !== null) {
+        window.clearInterval(this.bgmTimer);
+        this.bgmTimer = null;
+      }
+    } else if (this.ctx) {
+      this.startBgm();
+    }
+  }
 
   toggleMute(): void {
     this.prefs.muted = !this.prefs.muted;
