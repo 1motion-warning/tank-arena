@@ -3,11 +3,14 @@ import { Renderer } from './render/renderer';
 import { Sfx } from './audio/audio';
 import { Input } from './core/input';
 import { startLoop } from './core/loop';
+import { attachBestPersistence } from './core/save';
+import { drawBestBadge } from './ui/bestBadge';
 
 const canvas = document.getElementById('c');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('找不到 canvas#c');
 
 const game = new Game();
+attachBestPersistence(game);
 const renderer = new Renderer(canvas);
 const sfx = new Sfx();
 const input = new Input();
@@ -26,5 +29,8 @@ game.bus.on('base:destroyed', () => sfx.play('boom'));
 
 startLoop(
   (dt) => game.update(dt, input.intent),
-  () => renderer.draw(game),
+  () => {
+    renderer.draw(game);
+    drawBestBadge(canvas, game);
+  },
 );
