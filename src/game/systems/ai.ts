@@ -130,7 +130,7 @@ function canStep(world: World, t: Tank, d: Dir): boolean {
   return canPlace(world.grid, nx, ny, others);
 }
 
-/** 沿流场梯度下降选方向；无更优方向时保持或任选可走方向避免卡死。 */
+/** 沿流场梯度下降选方向；更近但被砖挡 → 面向砖墙（配合 brickAhead 持续开火）。 */
 export function chooseDir(world: World, t: Tank): Dir {
   const c = getCache(world);
   let aim = c.aimByTank.get(t.id);
@@ -143,20 +143,36 @@ export function chooseDir(world: World, t: Tank): Dir {
   const [tx, ty] = tileOf(t);
   const cur = distAt(f, tx, ty);
 
-  // 已到达目标邻格：保持朝向原地开火
-  if (cur === 0) return t.dir;
+  // 已到目标邻格：面向基地（若旁边就是基地），否则保持
+  if (cur === 0) {
+    for (let i = 0; i < 4; i++) {
+      const d = i as Dir;
+      const nx = tx + DIRS[d][0];
+      const ny = ty + DIRS[d][1];
+      if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && world.grid[ny][nx] === TILE_BASE) return d;
+    }
+    return t.dir;
+  }
 
   let bestDir: Dir = t.dir;
   let bestVal = cur < 0 ? Infinity : cur;
+  let blockDir: Dir | null = null;
+  let blockVal = Infinity;
+
   for (let i = 0; i < 4; i++) {
     const d = i as Dir;
     const v = distAt(f, tx + DIRS[d][0], ty + DIRS[d][1]);
-    if (v >= 0 && v < bestVal && canStep(world, t, d)) {
-      bestVal = v;
-      bestDir = d;
+    if (v < 0) continue;
+    if (canStep(world, t, d)) {
+      if (v < bestVal) { bestVal = v; bestDir = d; }
+    } else if (v < blockVal && v < cur) {
+      blockVal = v;
+      blockDir = d;
     }
   }
-  if (bestDir !== t.dir) return bestDir;
+
+  if (bestVal < cur) return bestDir;       // 有更近且能走的方向
+  if (blockDir !== null) return blockDir;  // 更近但被砖挡 → 面向它开火
   for (let i = 0; i < 4; i++) {
     const d = i as Dir;
     if (canStep(world, t, d)) return d;

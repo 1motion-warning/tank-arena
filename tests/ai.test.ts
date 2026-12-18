@@ -100,4 +100,16 @@ describe('flow field pathfinding', () => {
     expect(w.bullets.length).toBeGreaterThan(before); // 触发了开火
     expect(w.bullets[0].team).toBe('enemy');
   });
+
+  it('贴基地砖墙时保持面向砖墙（不跑开）', () => {
+    const w = makeWorld();
+    // 复刻关卡 1 的基地包围：左/右/上三块砖
+    for (const [x, y] of [[5, 12], [7, 12], [6, 11]]) w.grid[y][x] = TILE_BRICK;
+    const e = makeTank(702, 'enemy', 6 * TILE, 10 * TILE, 'normal', ENEMY_STATS.normal);
+    e.dir = 0; // 先朝上，验证会被纠成朝下
+    w.enemies.push(e);
+    w.player.alive = false; // 强制目标=基地
+
+    expect(chooseDir(w, e)).toBe(2); // 2 = 下，正对 (6,11) 的砖
+  });
 });
