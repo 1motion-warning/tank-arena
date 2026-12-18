@@ -6,10 +6,11 @@ import {
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../game/rules';
 import {
-  FONT, FIELD_X, FIELD_Y, INK, INK_SOFT, PANEL, PAPER, SCALE, TANK_COLORS, VIEW_H, VIEW_W, WHITE,
+  FONT, INK, INK_SOFT, PANEL, PAPER, SCALE, TANK_COLORS, VIEW_H, VIEW_W, WHITE,
 } from './theme';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
+const FIELD_SX = FIELD_W * SCALE;
 
 function formatTime(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -46,6 +47,11 @@ export class Renderer {
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
+    if (game.phase === 'menu') {
+      this.drawMenu();
+      return;
+    }
+
     this.drawHeader(game);
     if (game.world) {
       this.drawField(game.world);
@@ -53,6 +59,31 @@ export class Renderer {
     }
     this.drawScoreboard(game);
     this.drawOverlay(game);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  /* ============ 菜单页（G4） ============ */
+  private drawMenu(): void {
+    const ctx = this.ctx;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    ctx.fillStyle = INK;
+    ctx.font = `600 10px ${FONT}`;
+    ctx.fillText('SEASON 01  SMALL MAP  SINGLE PLAYER', VIEW_W / 2, 40);
+
+    ctx.font = `700 40px ${FONT}`;
+    ctx.fillText('TANK ARENA', VIEW_W / 2, VIEW_H / 2 - 34);
+
+    ctx.font = `500 12px ${FONT}`;
+    ctx.fillText('PRESS ENTER TO START', VIEW_W / 2, VIEW_H / 2 + 16);
+
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `500 9px ${FONT}`;
+    ctx.fillText('WASD / ARROWS  MOVE', VIEW_W / 2, VIEW_H / 2 + 70);
+    ctx.fillText('SPACE  FIRE      P  PAUSE      M  MUTE      [ ]  VOLUME', VIEW_W / 2, VIEW_H / 2 + 90);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -69,7 +100,7 @@ export class Renderer {
     ctx.fillText('TANK ARENA', 24, 28);
 
     ctx.textAlign = 'center';
-    ctx.font = `600 10px ${FONT}`;
+    ctx.font = `600 11px ${FONT}`;
     const stage = game.world
       ? `SEASON 01  SMALL MAP  STAGE ${String(game.levelIndex + 1).padStart(2, '0')}`
       : 'SEASON 01  SMALL MAP  STAGE --';
@@ -88,23 +119,22 @@ export class Renderer {
     const fh = FIELD_H * S;
 
     ctx.fillStyle = WHITE;
-    ctx.fillRect(FIELD_X, FIELD_Y, fw, fh);
+    ctx.fillRect(FIELD_W ? 24 : 24, 48, fw, fh);
 
     const sx = w.shake > 0.3 ? (Math.random() - 0.5) * w.shake * 2 : 0;
     const sy = w.shake > 0.3 ? (Math.random() - 0.5) * w.shake * 2 : 0;
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(FIELD_X, FIELD_Y, fw, fh);
+    ctx.rect(24, 48, fw, fh);
     ctx.clip();
-    ctx.translate(FIELD_X + Math.round(sx), FIELD_Y + Math.round(sy));
+    ctx.translate(24 + Math.round(sx), 48 + Math.round(sy));
 
     this.drawWalls(ctx, w);
 
     for (const e of w.enemies) if (e.alive) this.drawTank(ctx, e);
     if (w.player.alive) this.drawTank(ctx, w.player);
 
-    // 子弹：黑点
     ctx.fillStyle = INK;
     for (const b of w.bullets) {
       ctx.beginPath();
@@ -112,7 +142,6 @@ export class Renderer {
       ctx.fill();
     }
 
-    // 粒子：小黑点
     for (const p of w.particles) {
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.max));
       ctx.beginPath();
@@ -122,10 +151,9 @@ export class Renderer {
     ctx.globalAlpha = 1;
     ctx.restore();
 
-    // 外框（不跟随抖动）
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
-    ctx.strokeRect(FIELD_X - 1.5, FIELD_Y - 1.5, fw + 3, fh + 3);
+    ctx.strokeRect(24 - 1.5, 48 - 1.5, fw + 3, fh + 3);
   }
 
   private drawWalls(ctx: CanvasRenderingContext2D, w: World): void {
@@ -133,7 +161,7 @@ export class Renderer {
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const g = w.grid[y][x];
-        if (g === TILE_GRASS) continue; // 草最后画（盖在坦克上）
+        if (g === TILE_GRASS) continue;
         const px = x * TILE * S;
         const py = y * TILE * S;
         const t = TILE * S;
@@ -174,7 +202,7 @@ export class Renderer {
         }
       }
     }
-    // 草：画在最上层
+
     ctx.fillStyle = TANK_COLORS.player;
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
@@ -201,7 +229,6 @@ export class Renderer {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1.5;
 
-    // 炮管（底层）
     const bl = 13;
     const bw = 7;
     ctx.fillStyle = body;
@@ -215,18 +242,15 @@ export class Renderer {
       ctx.fill(); ctx.stroke();
     }
 
-    // 车身
     ctx.fillStyle = body;
     roundRectPath(ctx, cx - half, cy - half, half * 2, half * 2, 5);
     ctx.fill(); ctx.stroke();
 
-    // 炮塔
     ctx.fillStyle = WHITE;
     ctx.beginPath();
     ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // 护盾：虚线圆
     if (t.shield > 0) {
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
@@ -235,15 +259,24 @@ export class Renderer {
       ctx.setLineDash([]);
     }
 
-    // 头顶名字
+    // 头顶名字（G3：左右收边 + 顶部放不下时改到下方）
+    const label = t.team === 'player' ? 'YOU' : t.kind.toUpperCase();
     ctx.fillStyle = INK;
     ctx.font = `600 9px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(t.team === 'player' ? 'YOU' : t.kind.toUpperCase(), cx, cy - half - 5);
+    const tw = ctx.measureText(label).width;
+    const lx = Math.max(tw / 2 + 3, Math.min(FIELD_SX - tw / 2 - 3, cx));
+    const ly = cy - half - 5;
+    if (ly - 9 < 2) {
+      ctx.textBaseline = 'top';
+      ctx.fillText(label, lx, cy + half + 4);
+    } else {
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(label, lx, ly);
+    }
   }
 
-  /* ============ 右侧 TANKS 面板 ============ */
+  /* ============ 右侧面板（G1 / G2） ============ */
   private drawPanel(game: Game, w: World): void {
     const ctx = this.ctx;
     const { x, y, w: pw, h: ph } = PANEL;
@@ -260,18 +293,21 @@ export class Renderer {
 
     ctx.fillStyle = INK_SOFT;
     ctx.font = `400 8px ${FONT}`;
-    ctx.textAlign = 'right';
-    ctx.fillText('win = last tank standing', x + pw - 10, y + 14);
+    ctx.fillText('win = last tank standing', x + 10, y + 30);
 
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(x, y + 36);
-    ctx.lineTo(x + pw, y + 36);
-    ctx.stroke();
+    const divider = (dy: number): void => {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x, dy);
+      ctx.lineTo(x + pw, dy);
+      ctx.stroke();
+    };
+
+    divider(y + 44);
 
     ctx.textBaseline = 'middle';
-    let rowY = y + 54;
+    let rowY = y + 60;
     for (const k of KIND_LIST) {
       const alive = w.enemies.filter(e => e.alive && e.kind === k).length;
       const total = w.level.enemyQueue.filter(q => q === k).length;
@@ -294,31 +330,54 @@ export class Renderer {
       rowY += 26;
     }
 
-    const footY = y + ph - 80;
-    ctx.strokeStyle = INK;
-    ctx.beginPath();
-    ctx.moveTo(x, footY);
-    ctx.lineTo(x + pw, footY);
-    ctx.stroke();
+    divider(y + 152);
 
-    ctx.fillStyle = INK;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
+    ctx.fillStyle = INK;
     ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('TIME', x + 10, footY + 12);
-    ctx.fillText('ENEMY LEFT', x + 10, footY + 44);
+    ctx.fillText('TIME', x + 10, y + 166);
+    ctx.fillText('ENEMY LEFT', x + 10, y + 192);
 
     ctx.textAlign = 'right';
     ctx.font = `700 14px ${FONT}`;
-    ctx.fillText(formatTime(game.time), x + pw - 10, footY + 10);
+    ctx.fillText(formatTime(game.time), x + pw - 10, y + 162);
 
     let left = w.level.enemyQueue.length - w.spawnIndex;
     for (const e of w.enemies) if (e.alive) left++;
-    ctx.font = `700 14px ${FONT}`;
-    ctx.fillText(String(Math.max(0, left)).padStart(2, '0'), x + pw - 10, footY + 42);
+    ctx.fillText(String(Math.max(0, left)).padStart(2, '0'), x + pw - 10, y + 190);
+
+    divider(y + 220);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = INK;
+    ctx.font = `700 10px ${FONT}`;
+    ctx.fillText('CONTROLS', x + 10, y + 232);
+
+    const lines: Array<[string, string]> = [
+      ['WASD / ARROWS', 'MOVE'],
+      ['SPACE', 'FIRE'],
+      ['P', 'PAUSE'],
+      ['ENTER', 'CONFIRM'],
+      ['M', 'MUTE'],
+      ['[  ]', 'VOLUME'],
+    ];
+    ctx.font = `500 8px ${FONT}`;
+    let ly = y + 254;
+    for (const [key, act] of lines) {
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'left';
+      ctx.fillText(key, x + 10, ly);
+      ctx.fillStyle = INK_SOFT;
+      ctx.textAlign = 'right';
+      ctx.fillText(act, x + pw - 10, ly);
+      ly += 18;
+    }
+
+    ctx.textAlign = 'left';
   }
 
-  /* ============ 底部计分板 ============ */
+  /* ============ 底部计分板（G5） ============ */
   private drawScoreboard(game: Game): void {
     const ctx = this.ctx;
     const y = 490;
@@ -333,14 +392,14 @@ export class Renderer {
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       const x = 24 + i * 112;
-      this.drawGlyph(ctx, x, y + 4, it.color);
+      this.drawGlyph(ctx, x, y + 2, it.color);
       ctx.fillStyle = INK;
       ctx.textAlign = 'left';
-      ctx.font = `700 22px ${FONT}`;
+      ctx.font = `700 24px ${FONT}`;
       ctx.fillText(String(it.value), x + 36, y - 2);
       ctx.fillStyle = INK_SOFT;
-      ctx.font = `500 8px ${FONT}`;
-      ctx.fillText(it.label, x + 36, y + 26);
+      ctx.font = `500 9px ${FONT}`;
+      ctx.fillText(it.label, x + 36, y + 30);
     }
 
     ctx.textAlign = 'right';
@@ -369,20 +428,20 @@ export class Renderer {
     ctx.fill(); ctx.stroke();
   }
 
-  /* ============ 遮罩 ============ */
+  /* ============ 遮罩（menu 已单独处理） ============ */
   private drawOverlay(game: Game): void {
     if (game.phase === 'playing') return;
-    const ctx = this.ctx;
-
-    ctx.fillStyle = 'rgba(251,251,248,0.88)';
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     let title = '';
     let sub = '';
-    if (game.phase === 'menu') { title = 'TANK ARENA'; sub = 'PRESS ENTER TO START'; }
-    else if (game.phase === 'paused') { title = 'PAUSED'; sub = 'PRESS P TO RESUME'; }
+    if (game.phase === 'paused') { title = 'PAUSED'; sub = 'PRESS P TO RESUME'; }
     else if (game.phase === 'levelClear') { title = 'STAGE CLEAR'; sub = 'PRESS ENTER FOR NEXT STAGE'; }
     else if (game.phase === 'gameOver') { title = game.won ? 'YOU WIN' : 'GAME OVER'; sub = 'PRESS ENTER TO RESTART'; }
+    else return;
+
+    const ctx = this.ctx;
+    ctx.fillStyle = 'rgba(251,251,248,0.88)';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
