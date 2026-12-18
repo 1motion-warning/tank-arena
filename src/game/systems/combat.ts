@@ -1,0 +1,118 @@
+import type { Bullet, Tank } from '../../types';
+import {
+  BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
+  TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL,
+} from '../rules';
+import type { World } from '../world';
+import { bulletBox, rectOverlap, tankHitbox } from './collision';
+import { explode, spawnDust } from './fx';
+
+export function fire(world: World, t: Tank): void {
+  if (t.cd > 0 || !t.alive) return;
+  let mine = 0;
+  for (const b of world.bullets) if (b.ownerId === t.id) mine++;
+  if (mine >= t.maxBullets) return;
+  t.cd = t.fireRate;
+  const [dx, dy] = DIRS[t.dir];
+  world.bullets.push({
+    id: world.nextId++,
+    x: t.x + 8 + dx * 10 - 2,
+    y: t.y + 8 + dy * 10 - 2,
+    dir: t.dir,
+    speed: t.bulletSpeed,
+    team: t.team,
+    ownerId: t.id,
+    alive: true,
+  });
+  world.bus.emit('tank:fire', { id: t.id });
+  if (t.team === 'player') world.shake = Math.max(world.shake, 1.2);
+}
+
+export function updateBullets(world: World, dt: number): void {
+  for (const b of world.bullets) {
+    if (!b.alive) continue;
+    const [dx, dy] = DIRS[b.dir];
+    const dist = b.speed * dt;
+    const steps = Math.max(1, Math.ceil(dist / 4));
+    for (let i = 0; i < steps; i++) {
+      if (!b.alive) break;
+      b.x += (dx * dist) / steps;
+      b.y += (dy * dist) / steps;
+      if (b.x < 0 || b.y < 0 || b.x > FIELD_W - BULLET_SIZE || b.y > FIELD_H - BULLET_SIZE) {
+        b.alive = false;
+        break;
+      }
+      if (hitTile(world, b)) break;
+      if (hitTank(world, b)) break;
+    }
+  }
+  world.bullets = world.bullets.filter(b => b.alive);
+}
+
+export function hitTile(world: World, b: Bullet): boolean {
+  const cx = b.x + BULLET_SIZE / 2;
+  const cy = b.y + BULLET_SIZE / 2;
+  const tx = Math.floor(cx / TILE);
+  const ty = Math.floor(cy / TILE);
+  if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return false;
+  const g = world.grid[ty][tx];
+
+  if (g === TILE_BRICK) {
+    const qx = cx % TILE < TILE / 2 ? 0 : 1;
+    const qy = cy % TILE < TILE / 2 ? 0 : 1;
+    const clearMask = (b.dir === 1 || b.dir === 3)
+      ? (qx === 0 ? 0b0101 : 0b1010)
+      : (qy === 0 ? 0b0011 : 0b1100);
+    world.brickMask[ty][tx] &= ~clearMask;
+    b.alive = false;
+    spawnDust(world, cx, cy);
+    const destroyed = world.brickMask[ty][tx] === 0;
+    if (destroyed) world.grid[ty][tx] = TILE_EMPTY;
+    world.bus.emit('tile:hit', { tx, ty, destroyed });
+    return true;
+  }
+  if (g === TILE_STEEL) {
+    b.alive = false;
+    spawnDust(world, cx, cy);
+    world.bus.emit('tile:hit', { tx, ty, destroyed: false });
+    return true;
+  }
+  if (g === TILE_BASE) {
+    b.alive = false;
+    world.baseDestroyed = true;
+    explode(world, tx * TILE + 8, ty * TILE + 8);
+    world.shake = 6;
+    world.bus.emit('base:destroyed', { x: tx * TILE + 8, y: ty * TILE + 8 });
+    return true;
+  }
+  return false;
+}
+
+export function hitTank(world: World, b: Bullet): boolean {
+  if (b.team === 'player') {
+    for (const e of world.enemies) {
+      if (!e.alive || e.shield > 0) continue;
+      if (rectOverlap(bulletBox(b), tankHitbox(e))) {
+        b.alive = false;
+        e.hp -= 1;
+        if (e.hp <= 0) killTank(world, e);
+        else world.bus.emit('tank:hit', { id: e.id, hp: e.hp });
+        return true;
+      }
+    }
+  } else if (world.player.alive && world.player.shield <= 0 &&
+             rectOverlap(bulletBox(b), tankHitbox(world.player))) {
+    b.alive = false;
+    killTank(world, world.player);
+    return true;
+  }
+  return false;
+}
+
+export function killTank(world: World, t: Tank): void {
+  if (!t.alive) return;
+  t.alive = false;
+  explode(world, t.x + 8, t.y + 8);
+  world.shake = Math.max(world.shake, 4);
+  world.bus.emit('tank:destroyed', { id: t.id, x: t.x + 8, y: t.y + 8, team: t.team, kind: t.kind });
+}

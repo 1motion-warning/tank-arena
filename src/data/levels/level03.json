@@ -1,0 +1,20 @@
+{
+  "id": "level03",
+  "name": "第三关 · 钢铁堡垒",
+  "map": [
+    ".............",
+    ".BBBBB.BBBBB.",
+    ".B.........B.",
+    ".B.SS...SS.B.",
+    ".B.........B.",
+    ".B.BBB.BBB.B.",
+    ".............",
+    ".B.BBB.BBB.B.",
+    ".B.........B.",
+    ".B.SS...SS.B.",
+    "..B.......B..",
+    ".....BBB.....",
+    ".....B#B....."
+  ],
+  "enemyQueue": ["normal", "fast", "heavy", "normal", "fast", "normal", "heavy", "fast", "normal", "heavy", "fast", "normal", "heavy", "fast"]
+}

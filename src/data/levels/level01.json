@@ -1,0 +1,20 @@
+{
+  "id": "level01",
+  "name": "第一关 · 热身",
+  "map": [
+    ".............",
+    ".BB.BB.BB.BB.",
+    ".B.........B.",
+    ".............",
+    ".SS.......SS.",
+    ".............",
+    ".BB.BBBBB.BB.",
+    ".............",
+    ".B...B.B...B.",
+    ".............",
+    ".B.BB...BB.B.",
+    ".....BBB.....",
+    ".....B#B....."
+  ],
+  "enemyQueue": ["normal", "normal", "fast", "normal", "normal", "fast", "normal", "normal", "fast", "normal"]
+}

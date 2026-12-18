@@ -1,0 +1,20 @@
+{
+  "id": "level02",
+  "name": "第二关 · 重甲登场",
+  "map": [
+    ".............",
+    "..B.B.B.B.B..",
+    "..B.B.B.B.B..",
+    ".............",
+    ".BB.SS.SS.BB.",
+    ".............",
+    ".B.B.....B.B.",
+    ".B.B.BBB.B.B.",
+    ".B.B.....B.B.",
+    ".............",
+    "..BB.....BB..",
+    ".....BBB.....",
+    ".....B#B....."
+  ],
+  "enemyQueue": ["normal", "fast", "normal", "heavy", "normal", "fast", "normal", "normal", "heavy", "fast", "normal", "normal"]
+}
