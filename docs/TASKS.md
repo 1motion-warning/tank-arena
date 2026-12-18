@@ -6,14 +6,14 @@
 |---|---|---|---|---|
 | T-001 | Vite + TS 工程基线验证 | WorkBuddy | 完成 | typecheck 0 错 / 6 测试绿 / dev 200 |
 | T-002 | 测试补强：钢墙不可破、基地被毁→GAME OVER、击杀计分、护盾免伤 | dsh 出码 → WorkBuddy 代贴 | 完成 | 新增用例全绿（commit 24fe864，14/14 绿）|
-| T-003 | 敌人流场寻路（替换 ai.ts 贪心）+ ai.test.ts | WorkBuddy 临时代实现（原归 dsh，待复核） | 完成 | Dijkstra 带权流场（空地1/砖5/钢水阻挡）+ WeakMap 缓存 + tile:hit(destroyed) 失效重算 + 撞墙开火，保留60/40目标偏好；commit c1f7c6d，24/24 绿。ai.ts 原属 dsh，需 dsh 复核 |
+| T-003 | 敌人流场寻路（替换 ai.ts 贪心）+ ai.test.ts | WorkBuddy 临时代实现（原归 dsh） | 完成（dsh 复核通过 ✅） | Dijkstra 带权流场 + WeakMap 缓存 + tile:hit(destroyed) 失效重算 + 撞墙开火；commit c1f7c6d + 补丁 57a8d6f。dsh 已复核通过 |
 | T-004 | 3 关数据 + 关卡校验器 | WorkBuddy | 完成 | level01~03 + 校验通过 |
 | T-005 | 菜单 / 暂停 / 结算 / 最高分存档 | WorkBuddy | 完成 | 菜单/暂停/结算已实现；最高分 localStorage 持久化（key=tank-arena.best.v1）+ BEST 角标，commit 7a86b42，18/18 绿 |
 | T-006 | 美术重做：白底海报风（theme/renderer/game/index.html/ART.md） | dsh 出码 → WorkBuddy 代贴 | 完成 | 视觉与参考图一致；build 通过（commit b922768 + 30ec9b8）|
 | T-007 | 道具系统（护盾/双发/手雷） | dsh 出码 → WorkBuddy 代贴 | 完成（dsh 复核通过 ✅） | 护盾8s/双发15s/手雷清屏 + 15%掉落 + HUD BUFF/道具绘制，commit 68d8e03；powerup 6 用例全过。dsh 已确认复核通过；手雷计分属预期行为不改 |
-| T-008 | 移动端虚拟摇杆 | dsh 出码 → WorkBuddy 代贴 | 完成待复核 | 左半屏拖拽移动（死区12）/右半屏按住开火/菜单点击确认；coarse pointer 提示 + touch-action:none；input.test.ts 3 用例，34/34 绿。dsh 需复核 |
+| T-008 | 移动端虚拟摇杆 | dsh 出码 → WorkBuddy 代贴 | 完成（dsh 复核通过 ✅） | 左半屏拖拽移动（死区12）/右半屏按住开火/菜单点击确认；coarse pointer 提示 + touch-action:none；input.test.ts 3 用例，34/34 绿。dsh 已复核通过 |
 | T-009 | 音频完善（BGM + 静音/音量） | WorkBuddy | 完成 | 可静音、不爆音（commit f4174dd）|
-| T-010 | 发布（GitHub Pages / itch.io + README） | WorkBuddy | 待开工 | 有公开链接；README 未建 |
+| T-010 | 发布（GitHub Pages / itch.io + README） | WorkBuddy | 完成（本地产物齐备，公开链接待推送仓库） | vite.config base:'./'（dist 相对路径已验证）；package v1.0.0+description；README/LICENSE(MIT dsh & WorkBuddy)/.gitignore/deploy.yml 齐备；itch zip 已打（index.html 在根）；git tag v1.0.0（commit 6d639f0）。**当前无 git remote，GitHub Pages 公开链接与 itch.io 上传需仓库/账号，待用户推送** |
 
 ## 文件所有权（最终）
 - dsh（架构方）：docs/*、src/types.ts、src/game/{world,entities,game}.ts、
