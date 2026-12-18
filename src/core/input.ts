@@ -1,10 +1,25 @@
 import type { Dir, Intent } from '../types';
 
 const MOVE_KEYS = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' '];
+const DEADZONE = 12;
+
+/** 拖拽向量 → 4 向方向；死区返回 null */
+export function dirFromDrag(dx: number, dy: number, deadzone = DEADZONE): Dir | null {
+  if (Math.abs(dx) < deadzone && Math.abs(dy) < deadzone) return null;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 1 : 3;
+  return dy > 0 ? 2 : 0;
+}
 
 export class Input {
   private keys = new Set<string>();
   private handlers: Array<(k: string) => void> = [];
+
+  // 触摸：左半屏拖拽=移动，右半屏按住=开火
+  private touchDir: Dir | null = null;
+  private touchFire = false;
+  private movePointer: number | null = null;
+  private originX = 0;
+  private originY = 0;
 
   constructor(win: Window = window) {
     win.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -16,10 +31,64 @@ export class Input {
     win.addEventListener('keyup', (e: KeyboardEvent) => {
       this.keys.delete(e.key.toLowerCase());
     });
-    win.addEventListener('blur', () => this.keys.clear());
+    win.addEventListener('blur', () => {
+      this.keys.clear();
+      this.touchDir = null;
+      this.touchFire = false;
+      this.movePointer = null;
+    });
   }
 
   onKeyDown(fn: (k: string) => void): void { this.handlers.push(fn); }
+
+  /** 绑定画布指针控制（触摸与鼠标拖动都生效） */
+  attachTouch(canvas: HTMLCanvasElement): void {
+    const toLogical = (e: PointerEvent): { x: number; y: number } => {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+        y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height,
+      };
+    };
+
+    canvas.addEventListener('pointerdown', (e: PointerEvent) => {
+      const p = toLogical(e);
+      if (p.x < canvas.width / 2) {
+        if (this.movePointer === null) {
+          this.movePointer = e.pointerId;
+          this.originX = p.x;
+          this.originY = p.y;
+          try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+        }
+      } else {
+        this.touchFire = true;
+      }
+      e.preventDefault();
+    });
+
+    canvas.addEventListener('pointermove', (e: PointerEvent) => {
+      if (e.pointerId !== this.movePointer) return;
+      const p = toLogical(e);
+      this.touchDir = dirFromDrag(p.x - this.originX, p.y - this.originY);
+    });
+
+    const end = (e: PointerEvent): void => {
+      if (e.pointerId === this.movePointer) {
+        this.movePointer = null;
+        this.touchDir = null;
+      } else {
+        this.touchFire = false;
+      }
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    canvas.addEventListener('pointerleave', (e: PointerEvent) => {
+      if (e.pointerId === this.movePointer) {
+        this.movePointer = null;
+        this.touchDir = null;
+      }
+    });
+  }
 
   get intent(): Intent {
     let moveDir: Dir | null = null;
@@ -27,6 +96,7 @@ export class Input {
     else if (this.keys.has('arrowright') || this.keys.has('d')) moveDir = 1;
     else if (this.keys.has('arrowdown') || this.keys.has('s')) moveDir = 2;
     else if (this.keys.has('arrowleft') || this.keys.has('a')) moveDir = 3;
-    return { moveDir, fire: this.keys.has(' ') };
+    if (moveDir === null) moveDir = this.touchDir;
+    return { moveDir, fire: this.keys.has(' ') || this.touchFire };
   }
 }

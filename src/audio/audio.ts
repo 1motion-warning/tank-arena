@@ -49,7 +49,7 @@ export class Sfx {
   private bgmStep = 0;
   private bgmNext = 0;
   private keysBound = false;
-  private bgmOn = true;   // T-009b：BGM 开关（menu/paused 关，playing 开）
+  private bgmOn = false;  // T-009b 修正：默认关，main.ts 在 phase 变 playing 时才开（避免菜单就响）
 
   constructor() {
     this.bindKeys();

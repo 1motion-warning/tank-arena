@@ -85,6 +85,13 @@ export class Renderer {
     ctx.fillText('WASD / ARROWS  MOVE', VIEW_W / 2, VIEW_H / 2 + 70);
     ctx.fillText('SPACE  FIRE      P  PAUSE      M  MUTE      [ ]  VOLUME', VIEW_W / 2, VIEW_H / 2 + 90);
 
+    const coarse = typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    if (coarse) {
+      ctx.fillText('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', VIEW_W / 2, VIEW_H / 2 + 110);
+    }
+
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
   }

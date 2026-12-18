@@ -10,19 +10,23 @@
 | T-004 | 3 关数据 + 关卡校验器 | WorkBuddy | 完成 | level01~03 + 校验通过 |
 | T-005 | 菜单 / 暂停 / 结算 / 最高分存档 | WorkBuddy | 完成 | 菜单/暂停/结算已实现；最高分 localStorage 持久化（key=tank-arena.best.v1）+ BEST 角标，commit 7a86b42，18/18 绿 |
 | T-006 | 美术重做：白底海报风（theme/renderer/game/index.html/ART.md） | dsh 出码 → WorkBuddy 代贴 | 完成 | 视觉与参考图一致；build 通过（commit b922768 + 30ec9b8）|
-| T-007 | 道具系统（护盾/双发/手雷） | dsh 出码 → WorkBuddy 代贴 | 完成待复核 | 护盾8s/双发15s/手雷清屏 + 15%掉落 + HUD BUFF/道具绘制，commit 68d8e03；powerup.ts 新建、31/31 绿（含双发/手雷用例）。dsh 需复核 |
-| T-008 | 移动端虚拟摇杆 | dsh | 待开工 | 手机可玩 |
+| T-007 | 道具系统（护盾/双发/手雷） | dsh 出码 → WorkBuddy 代贴 | 完成（dsh 复核通过 ✅） | 护盾8s/双发15s/手雷清屏 + 15%掉落 + HUD BUFF/道具绘制，commit 68d8e03；powerup 6 用例全过。dsh 已确认复核通过；手雷计分属预期行为不改 |
+| T-008 | 移动端虚拟摇杆 | dsh 出码 → WorkBuddy 代贴 | 完成待复核 | 左半屏拖拽移动（死区12）/右半屏按住开火/菜单点击确认；coarse pointer 提示 + touch-action:none；input.test.ts 3 用例，34/34 绿。dsh 需复核 |
 | T-009 | 音频完善（BGM + 静音/音量） | WorkBuddy | 完成 | 可静音、不爆音（commit f4174dd）|
 | T-010 | 发布（GitHub Pages / itch.io + README） | WorkBuddy | 待开工 | 有公开链接；README 未建 |
 
-## 文件所有权
-- dsh（架构方）：docs/*、src/types.ts、src/game/systems/ai.ts、powerup.ts、src/game/game.ts、
-  src/render/*、src/main.ts；以及 T-002 / T-003 的测试代码（由 dsh 提供，WorkBuddy 原样落地）
-- WorkBuddy（实现方）：src/game/systems/{spawner,fx}.ts、src/game/level.ts、src/data/levels/*、
-  src/ui/*、src/core/save.ts、src/audio/audio.ts、src/game/rules.ts（仅数值）、
-  tests/*（其中 ai.test.ts 与 T-002 交付的测试由 dsh 提供，WorkBuddy 只负责落地与执行）
+## 文件所有权（最终）
+- dsh（架构方）：docs/*、src/types.ts、src/game/{world,entities,game}.ts、
+  src/game/systems/{ai,movement,collision,combat}.ts、src/core/{input,loop,eventbus,rng}.ts、
+  src/render/*、src/main.ts
+- WorkBuddy（实现方）：src/game/systems/{spawner,fx,powerup}.ts、src/game/level.ts、
+  src/data/levels/*、src/ui/*、src/core/save.ts、src/audio/audio.ts、
+  src/game/rules.ts（仅数值）、tests/*（其中 ai.test.ts、powerup.test.ts 由 dsh 出码）
 
 ## 例外说明
-- "dsh 出码 → WorkBuddy 代贴"：整文件替换，不得自行改动逻辑；贴完必须跑 typecheck + test + build。
-- 除上表列出的文件，任何 AI 不得修改其他文件；契约 src/types.ts 只有 dsh 能改。
-- T-007（2026-12-18 23:19）：dsh 本次整文件替换了 `src/game/world.ts`、`src/game/systems/combat.ts`、`src/types.ts`、`src/main.ts`、`src/render/renderer.ts`，新建 `powerup.ts` / `tests/powerup.test.ts`，并要求撤销 `bestBadge.ts`。这些文件此前分属双方，dsh 提到"二、所有权裁定"但原文未随代码转达，看板暂按本次实际改动记录，待 dsh 补齐裁定条款后更新所有权段落。
+- "dsh 出码 → WorkBuddy 原样代贴"：整文件替换，不得改逻辑；贴完跑 typecheck + test + build
+- 契约 src/types.ts 只有 dsh 能改
+- 除上表文件外，不得修改其他文件
+
+## 已知项（不阻塞）
+- audio.ts `setVolume`：仅剩"muted + volume 已满 1.0 时按 ] 不解静音"一个极小边界，dsh 确认可接受，记入已知项不阻塞（2026-12-18）。

@@ -12,6 +12,16 @@ const game = new Game();
 const renderer = new Renderer(canvas);
 const sfx = new Sfx();
 const input = new Input();
+input.attachTouch(canvas);
+
+// 触摸也能开始/继续/重开
+canvas.addEventListener('pointerdown', () => {
+  if (game.phase === 'menu' || game.phase === 'levelClear' || game.phase === 'gameOver') {
+    game.confirm();
+  } else if (game.phase === 'paused') {
+    game.togglePause();
+  }
+});
 
 attachBestPersistence(game);
 
