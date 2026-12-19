@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/game';
 
 describe('menu flow (T-036)', () => {
-  it('默认菜单：CONTINUE 禁用，共 5 项', () => {
+  it('默认菜单：CONTINUE 禁用，共 6 项', () => {
     const g = new Game();
     const items = g.menuItems();
-    expect(items).toHaveLength(5);
+    expect(items).toHaveLength(6);
     expect(items[0].id).toBe('continue');
     expect(items[0].enabled).toBe(false);
     expect(items[1].enabled).toBe(true);
+    expect(items[2].id).toBe('upgrade');
+    expect(items[2].enabled).toBe(true);
   });
 
   it('startLevel 记录存档：started / lastLevel / lastMode', () => {

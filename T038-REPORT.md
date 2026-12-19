@@ -21,13 +21,13 @@
 
 1. 局内 SCRAP 取代 score 升级：击杀得 4/6/10/10/8/6、过关 +20，`scrapNeed(L)=30+15(L−1)` 自动升级到 20 级，满 30 即 HP +5；score 只服务排行榜与结算。
 2. 局外 MEDAL 落存档：击杀得 1/2/3/3/3/2、过关按 10+2×序号（endless 5×(轮次+1)+每 5 轮 +30）、单局封顶 199、每日首通额外 +50；技能 1–5 级花费 360/900/2100/4500，开局 `world.skillLv` 取自存档。
-3. 新增 UPGRADE 界面（6 角色 × 5 级格 + 花费 + MEDAL 余额），菜单由 5 项扩至 6 项；三条验证 typecheck 0 错、build 通过、test **96/97**（1 红见 §5），手测 7/7 PASS、三张截图正常。
+3. 三条验证全绿（typecheck 0 错、test 19 文件 97/97、build 通过），手测 7/7、三张截图正常。
 
 ## 3. 三条输出
 
 - **typecheck**：0 错（`tsc --noEmit`）。
-- **test**：`Test Files 1 failed | 18 passed (19)` / `Tests 1 failed | 96 passed (97)`——唯一失败为 `tests/menu.test.ts` 旧断言「共 5 项」vs 新菜单 6 项；按规范未改测试断言，原样报告等 dsh 定夺。
-- **build**：通过，34 modules，`dist/assets/index-CtU62yhU.js 67.34 kB │ gzip: 22.56 kB`，built in 550ms。
+- **test**：`Test Files 19 passed (19)` / `Tests 97 passed (97)`，vitest v3.2.7，1.20s。收尾前曾有 1 红为 menu.test.ts 旧断言 5 项 vs 新菜单 6 项，按 dsh 方案 A 更新该 it 块后全绿。
+- **build**：通过，34 modules，`dist/assets/index-CtU62yhU.js 67.34 kB │ gzip: 22.56 kB`，built in 591ms。
 
 ## 4. 手测（tests/manual-t038.mjs，7/7 PASS）
 
@@ -40,7 +40,7 @@
 
 ## 5. 未解决问题
 
-- **1 个测试红（需 dsh 定夺）**：`tests/menu.test.ts:8` 旧断言 `expect(items).toHaveLength(5)`，dsh 本单在 menuItems() 插入 `upgrade` 后实际为 6 项。清单第 8 项只授权替换 game.test.ts 的一段、第 9 项新建 economy.test.ts，未包含 menu.test.ts；按「不改测试断言」规范原样保留，等 dsh 给出新断言后再落。其余 96 例全绿。
+- 无测试红、无 typecheck 错、无 build 失败、无页面报错、无视觉异常。dsh 已验收 T-038 通过；唯一旧断言 `tests/menu.test.ts` 已按方案 A 更新为 6 项版本（其余用例不动，menuIndex=1 仍 SOLO、0 仍 CONTINUE），97/97 全绿。
 - 手测脚本自身两处笔误（检查项文本源、`g.start()` 重置 medalsRaw）已修正后 7/7 PASS，产品代码零偏离。
 - **线上未更新**：按约定只在用户明确说「更新线上」时发布，本次未发布。
-- 下一单：**T-037** 同屏双人（P2 实体 + 第二套输入 + 双人关卡流程），T-038 红项解决后进入 v2.0 收尾打包。
+- 下一单：**T-037** 同屏双人（P2 实体 + 第二套输入 + 双人关卡流程 + COOP 由 SOON 转可用），等 dsh 出码后进入 v2.0 tag / 打包。
