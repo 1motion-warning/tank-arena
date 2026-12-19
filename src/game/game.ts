@@ -1,4 +1,4 @@
-import type { EnemyType, GameEvents, GameMode, Intent, LevelData, Phase } from '../types';
+import type { EnemyType, GameEvents, GameMode, Intent, LevelData, Phase, SkillId } from '../types';
 import { EventBus } from '../core/eventbus';
 import { parseLevel } from './level';
 import { createWorld, updateWorld, type World } from './world';
@@ -131,6 +131,11 @@ export class Game {
   togglePause(): void {
     if (this.phase === 'playing') this.phase = 'paused';
     else if (this.phase === 'paused') this.phase = 'playing';
+  }
+
+  /** 技能输入（T-016）：主循环下一次 update 消费 */
+  requestSkill(id: SkillId): void {
+    if (this.world && this.phase === 'playing') this.world.pendingSkill = id;
   }
 
   update(dt: number, intent: Intent): void {

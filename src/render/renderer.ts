@@ -6,7 +6,7 @@ import {
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../game/rules';
 import {
-  FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PAUSE_BTN, PANEL, PAPER, SCALE, STYLE,
+  FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PAUSE_BTN, PANEL, PAPER, SCALE, SKILL_TILES, STYLE,
   TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
 } from './theme';
 
@@ -92,7 +92,7 @@ export class Renderer {
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 9px ${FONT}`;
     ctx.fillText('WASD / ARROWS  MOVE', VIEW_W / 2, VIEW_H / 2 + 70);
-    ctx.fillText('SPACE  FIRE      P  PAUSE      M  MUTE      [ ]  VOLUME', VIEW_W / 2, VIEW_H / 2 + 90);
+    ctx.fillText('SPACE  FIRE      P  PAUSE      M  MUTE      [ ]  VOLUME      1-4  SKILLS', VIEW_W / 2, VIEW_H / 2 + 90);
 
     if (isCoarsePointer()) {
       ctx.fillText('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', VIEW_W / 2, VIEW_H / 2 + 110);
@@ -151,6 +151,18 @@ export class Renderer {
     if (w.player.alive) this.drawTank(ctx, w.player);
 
     this.drawPowerups(ctx, w);
+
+    for (const m of w.mines) {
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc((m.x + 8) * S, (m.y + 8) * S, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = TANK_COLORS.normal;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc((m.x + 8) * S, (m.y + 8) * S, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = INK;
     for (const b of w.bullets) {
@@ -442,7 +454,7 @@ export class Renderer {
     }
 
     // 生效中的增益
-    let by = y + 366;
+    let by = y + 384;
     if (w.player.shield > 0) {
       ctx.fillStyle = INK;
       ctx.font = `600 9px ${FONT}`;
@@ -461,6 +473,8 @@ export class Renderer {
       ctx.fillText(`${w.doubleShot.toFixed(1)}s`, x + pw - 10, by);
       by += 16;
     }
+
+    this.drawSkills(ctx, w);
 
     ctx.textAlign = 'left';
   }
@@ -501,6 +515,37 @@ export class Renderer {
       : `STAGE ${game.levelIndex + 1}/${game.stageCount}`;
     ctx.fillText(stageLbl, VIEW_W - 24, y + 22);
     ctx.fillText(`BEST ${String(game.best).padStart(5, '0')}`, VIEW_W - 24, y + 40);
+  }
+
+  /** 技能格：冷却数字 + 生效变绿（T-016） */
+  private drawSkills(ctx: CanvasRenderingContext2D, w: World): void {
+    for (let i = 0; i < SKILL_TILES.length; i++) {
+      const tile = SKILL_TILES[i];
+      const cd = w.skillCd[tile.id];
+      const active =
+        (tile.id === 'dash' && w.dashTimer > 0) ||
+        (tile.id === 'slow' && w.slowTimer > 0);
+      const label = tile.id === 'dash' ? 'D' : tile.id === 'mine' ? 'M' : tile.id === 'artillery' ? 'A' : 'S';
+
+      ctx.fillStyle = active ? TANK_COLORS.player : PAPER;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, tile.x, tile.y, tile.w, tile.h, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = cd > 0 ? INK_SOFT : INK;
+      ctx.font = `700 10px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(cd > 0 ? String(Math.ceil(cd)) : label, tile.x + tile.w / 2, tile.y + tile.h / 2 + 1);
+
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = `500 7px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(String(i + 1), tile.x + 2, tile.y + 1);
+    }
   }
 
   private drawGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {

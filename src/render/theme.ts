@@ -1,4 +1,6 @@
 /** 视觉主题：白纸 + 黑描边 + 扁平色（参考海报式计分板） */
+import type { SkillId } from '../types';
+
 export const INK = '#111111';
 export const INK_SOFT = '#555555';
 export const PAPER = '#fbfbf8';
@@ -50,3 +52,11 @@ export function isCoarsePointer(): boolean {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse)').matches;
 }
+
+/** 移动端面板底部 4 个技能格命中区 */
+export const SKILL_TILES: Array<{ id: SkillId; x: number; y: number; w: number; h: number }> = [
+  { id: 'dash',      x: PANEL.x + 10,  y: PANEL.y + 356, w: 30, h: 24 },
+  { id: 'mine',      x: PANEL.x + 44,  y: PANEL.y + 356, w: 30, h: 24 },
+  { id: 'artillery', x: PANEL.x + 78,  y: PANEL.y + 356, w: 30, h: 24 },
+  { id: 'slow',      x: PANEL.x + 112, y: PANEL.y + 356, w: 30, h: 24 },
+];

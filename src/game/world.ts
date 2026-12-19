@@ -1,15 +1,16 @@
-import type { Bullet, GameEvents, Intent, Particle, Powerup, Tank } from '../types';
+import type { Bullet, GameEvents, Intent, Mine, Particle, Powerup, SkillId, Tank } from '../types';
 import { EventBus } from '../core/eventbus';
 import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
 import { makeTank } from './entities';
-import { PLAYER_START, PLAYER_STATS, SPAWN_INTERVAL, TILE } from './rules';
+import { DASH_SPEED_MUL, PLAYER_START, PLAYER_STATS, SPAWN_INTERVAL, TILE } from './rules';
 import { tryMove } from './systems/movement';
 import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
 import { updateSpawner } from './systems/spawner';
 import { updateParticles } from './systems/fx';
 import { updatePowerups } from './systems/powerup';
+import { updateSkills, useSkill } from './systems/skills';
 
 export interface World {
   level: ParsedLevel;
@@ -20,13 +21,18 @@ export interface World {
   bullets: Bullet[];
   powerups: Powerup[];
   particles: Particle[];
+  mines: Mine[];
   spawnIndex: number;
   spawnTimer: number;
   shake: number;
   baseDestroyed: boolean;
   doubleShot: number;
-  enemySpeedMul: number;   // 敌人速度倍率（无尽递增）
-  spawnInterval: number;   // 刷怪间隔（秒）
+  enemySpeedMul: number;
+  spawnInterval: number;
+  skillCd: Record<SkillId, number>;
+  dashTimer: number;
+  slowTimer: number;
+  pendingSkill: SkillId | null;
   nextId: number;
   rng: Rng;
   bus: EventBus<GameEvents>;
@@ -46,6 +52,7 @@ export function createWorld(
     bullets: [],
     powerups: [],
     particles: [],
+    mines: [],
     spawnIndex: 0,
     spawnTimer: 0.5,
     shake: 0,
@@ -53,6 +60,10 @@ export function createWorld(
     doubleShot: 0,
     enemySpeedMul: 1,
     spawnInterval: SPAWN_INTERVAL,
+    skillCd: { dash: 0, mine: 0, artillery: 0, slow: 0 },
+    dashTimer: 0,
+    slowTimer: 0,
+    pendingSkill: null,
     nextId: 2,
     rng: new Rng(seed),
     bus,
@@ -60,11 +71,21 @@ export function createWorld(
 }
 
 export function updateWorld(world: World, dt: number, intent: Intent): void {
+  if (world.pendingSkill !== null) {
+    useSkill(world, world.pendingSkill);
+    world.pendingSkill = null;
+  }
+
   const p = world.player;
   if (p.alive) {
     p.cd -= dt;
     if (p.shield > 0) p.shield -= dt;
-    if (intent.moveDir !== null) tryMove(world.grid, p, intent.moveDir, dt, world.enemies);
+    if (intent.moveDir !== null) {
+      const baseSpeed = p.speed;
+      if (world.dashTimer > 0) p.speed = baseSpeed * DASH_SPEED_MUL;
+      tryMove(world.grid, p, intent.moveDir, dt, world.enemies);
+      p.speed = baseSpeed;
+    }
     if (intent.fire) fire(world, p);
   }
 
@@ -79,6 +100,7 @@ export function updateWorld(world: World, dt: number, intent: Intent): void {
   updateBullets(world, dt);
   updateSpawner(world, dt);
   updatePowerups(world, dt);
+  updateSkills(world, dt);
   updateParticles(world, dt);
   world.shake *= 0.88;
 }

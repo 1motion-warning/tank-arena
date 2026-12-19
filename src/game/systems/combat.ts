@@ -1,6 +1,6 @@
 import type { Bullet, Tank } from '../../types';
 import {
-  BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
+  BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, SLOW_MUL, TILE,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL,
 } from '../rules';
 import type { World } from '../world';
@@ -35,7 +35,7 @@ export function updateBullets(world: World, dt: number): void {
   for (const b of world.bullets) {
     if (!b.alive) continue;
     const [dx, dy] = DIRS[b.dir];
-    const dist = b.speed * dt;
+    const dist = b.speed * dt * (b.team === 'enemy' && world.slowTimer > 0 ? SLOW_MUL : 1);
     const steps = Math.max(1, Math.ceil(dist / 4));
     for (let i = 0; i < steps; i++) {
       if (!b.alive) break;

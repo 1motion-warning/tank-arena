@@ -1,4 +1,4 @@
-import type { Dir, EnemyType } from '../types';
+import type { Dir, EnemyType, SkillId } from '../types';
 
 export const TILE = 16;
 export const COLS = 13;
@@ -40,3 +40,21 @@ export const RESPAWN_SHIELD = 2;
 export const SPAWN_POINTS: ReadonlyArray<readonly [number, number]> = [[0, 0], [6, 0], [12, 0]];
 export const BASE_TILE = { tx: 6, ty: 12 } as const;
 export const PLAYER_START = { tx: 4, ty: 12 } as const;
+
+// ===== T-016 技能系统 =====
+export const SKILL_IDS: SkillId[] = ['dash', 'mine', 'artillery', 'slow'];
+
+export const SKILLS: Record<SkillId, { cd: number; name: string }> = {
+  dash:      { cd: 5,  name: 'DASH' },
+  mine:      { cd: 8,  name: 'MINE' },
+  artillery: { cd: 12, name: 'ARTILLERY' },
+  slow:      { cd: 15, name: 'SLOW' },
+};
+
+export const DASH_TIME = 0.25;
+export const DASH_SPEED_MUL = 3;
+export const MINE_TTL = 5;
+export const MINE_RADIUS = 32;     // 2 格
+export const ARTILLERY_SHOTS = 3;
+export const SLOW_TIME = 4;
+export const SLOW_MUL = 0.5;

@@ -4,7 +4,7 @@ import { Sfx } from './audio/audio';
 import { Input, inRect, toLogicalPoint } from './core/input';
 import { startLoop } from './core/loop';
 import { attachBestPersistence } from './core/save';
-import { PAUSE_BTN, isCoarsePointer } from './render/theme';
+import { PAUSE_BTN, SKILL_TILES, isCoarsePointer } from './render/theme';
 
 const canvas = document.getElementById('c');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('找不到 canvas#c');
@@ -42,18 +42,20 @@ const sfx = new Sfx();
 const input = new Input();
 input.attachTouch(canvas);
 
-input.setUiHitTest((x, y) =>
-  game.phase === 'playing' && isCoarsePointer() && inRect(PAUSE_BTN, x, y),
-);
+input.setUiHitTest((x, y) => {
+  if (game.phase !== 'playing') return false;
+  if (SKILL_TILES.some(t => inRect(t, x, y))) return true;
+  return isCoarsePointer() && inRect(PAUSE_BTN, x, y);
+});
 
 // 触摸也能开始/继续/重开
 canvas.addEventListener('pointerdown', (e) => {
-  if (game.phase === 'playing' && isCoarsePointer()) {
+  if (game.phase === 'playing') {
     const p = toLogicalPoint(canvas, e);
-    if (inRect(PAUSE_BTN, p.x, p.y)) {
-      game.togglePause();
-      return;
+    for (const t of SKILL_TILES) {
+      if (inRect(t, p.x, p.y)) { game.requestSkill(t.id); return; }
     }
+    if (isCoarsePointer() && inRect(PAUSE_BTN, p.x, p.y)) { game.togglePause(); return; }
   }
   if (game.phase === 'menu' || game.phase === 'levelClear' || game.phase === 'gameOver') {
     game.confirm();
@@ -77,6 +79,10 @@ input.onKeyDown((k) => {
   sfx.unlock();
   if (k === 'enter') game.confirm();
   else if (k === 'p') game.togglePause();
+  else if (k === '1') game.requestSkill('dash');
+  else if (k === '2') game.requestSkill('mine');
+  else if (k === '3') game.requestSkill('artillery');
+  else if (k === '4') game.requestSkill('slow');
 });
 window.addEventListener('pointerdown', () => sfx.unlock());
 

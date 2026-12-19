@@ -4,6 +4,14 @@ export type EnemyType = 'normal' | 'fast' | 'heavy' | 'turret' | 'sniper' | 'bom
 export type PowerupType = 'shield' | 'doubleShot' | 'grenade';
 export type Phase = 'menu' | 'playing' | 'paused' | 'levelClear' | 'gameOver';
 export type GameMode = 'campaign' | 'endless' | 'daily';
+export type SkillId = 'dash' | 'mine' | 'artillery' | 'slow';
+
+export interface Mine {
+  id: number;
+  x: number;
+  y: number;
+  ttl: number;
+}
 
 export interface Tank {
   id: number;
