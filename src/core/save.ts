@@ -1,7 +1,7 @@
 /** 最高分持久化：localStorage 读写，node / 隐私模式下安全降级。 */
 import type { Game } from '../game/game';
 import type { GameMode, MetaSave, RoleId } from '../types';
-import { SKILL_LV_MAX, SKILL_UPGRADE_COST } from '../game/rules';
+import { SKILL_LV_MAX, SKILL_UPGRADE_COST, DOUBLE_LV_MAX, DOUBLE_UPGRADE_COST } from '../game/rules';
 
 export const BEST_STORAGE_KEY = 'tank-arena.best.v1';
 
@@ -79,6 +79,7 @@ export function freshMeta(): MetaSave {
     medal: 0,
     skillLv: { gale: 1, bastion: 1, eye: 1, zeus: 1, sapper: 1, froze: 1 },
     dailyDone: '',
+    doubleLv: 1,
   };
 }
 
@@ -109,6 +110,7 @@ export function loadMeta(): MetaSave {
       }
     }
     if (typeof p.dailyDone === 'string') m.dailyDone = p.dailyDone;
+    if (typeof p.doubleLv === 'number') m.doubleLv = Math.max(1, Math.min(DOUBLE_LV_MAX, Math.floor(p.doubleLv)));
     if (p.board) {
       if (Array.isArray(p.board.allTime)) {
         m.board.allTime = p.board.allTime.filter(n => typeof n === 'number').sort((a, b) => b - a).slice(0, TOP_N);
@@ -168,5 +170,23 @@ export function tryUpgradeSkill(m: MetaSave, role: RoleId): boolean {
   if (m.medal < cost) return false;
   m.medal -= cost;
   m.skillLv[role] = lv + 1;
+  return true;
+}
+
+export function getDoubleLv(m: MetaSave): number {
+  return Math.max(1, Math.min(DOUBLE_LV_MAX, m.doubleLv ?? 1));
+}
+export function doubleUpgradeCost(m: MetaSave): number {
+  const lv = getDoubleLv(m);
+  if (lv >= DOUBLE_LV_MAX) return 0;
+  return DOUBLE_UPGRADE_COST[lv - 1];
+}
+export function tryUpgradeDouble(m: MetaSave): boolean {
+  const lv = getDoubleLv(m);
+  if (lv >= DOUBLE_LV_MAX) return false;
+  const cost = DOUBLE_UPGRADE_COST[lv - 1];
+  if (m.medal < cost) return false;
+  m.medal -= cost;
+  m.doubleLv = lv + 1;
   return true;
 }

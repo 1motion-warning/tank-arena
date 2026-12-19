@@ -34,6 +34,7 @@ export interface World {
   shake: number;
   baseDestroyed: boolean;
   doubleShot: number;
+  doubleLv: number;
   scrapGain: number;
   powerTimer: number;
   rushTimer: number;
@@ -84,6 +85,7 @@ export function createWorld(
     shake: 0,
     baseDestroyed: false,
     doubleShot: 0,
+    doubleLv: 1,
     scrapGain: 0,
     powerTimer: 0,
     rushTimer: 0,
@@ -123,6 +125,10 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
   if (p.alive) {
     p.cd -= dt;
     if (p.shield > 0) p.shield -= dt;
+    if ((p.shieldT ?? 0) > 0) {
+      p.shieldT = Math.max(0, (p.shieldT ?? 0) - dt);
+      if (p.shieldT === 0) { p.shieldHp = 0; p.shieldMax = 0; }
+    }
 
     if (intent.moveDir !== null) {
       const baseSpeed = p.speed;
@@ -141,6 +147,10 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
   if (q && q.alive && intent2) {
     q.cd -= dt;
     if (q.shield > 0) q.shield -= dt;
+    if ((q.shieldT ?? 0) > 0) {
+      q.shieldT = Math.max(0, (q.shieldT ?? 0) - dt);
+      if (q.shieldT === 0) { q.shieldHp = 0; q.shieldMax = 0; }
+    }
 
     if (intent2.moveDir !== null) {
       const baseSpeed = q.speed;

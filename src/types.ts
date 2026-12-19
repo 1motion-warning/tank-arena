@@ -22,6 +22,7 @@ export interface MetaSave {
   medal: number;
   skillLv: Record<RoleId, number>;
   dailyDone: string;
+  doubleLv: number;
 }
 
 export interface Mine {
@@ -52,6 +53,9 @@ export interface Tank {
   bulletSpeed: number;
   maxBullets: number;
   shield: number;
+  shieldHp?: number;
+  shieldT?: number;
+  shieldMax?: number;
   aiTimer: number;
   aim?: number;
 }

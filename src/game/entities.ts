@@ -29,6 +29,9 @@ export function makeTank(
     bulletSpeed: stats.bulletSpeed,
     maxBullets: 1,
     shield: 0,
+    shieldHp: 0,
+    shieldT: 0,
+    shieldMax: 0,
     aiTimer: 0,
   };
 }

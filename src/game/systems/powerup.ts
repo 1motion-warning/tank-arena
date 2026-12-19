@@ -1,7 +1,7 @@
 import type { Powerup, PowerupType, Tank } from '../../types';
 import type { World } from '../world';
 import {
-  COLS, FIELD_H, FIELD_W, GRENADE_DMG, ROWS, TILE,
+  COLS, FIELD_H, FIELD_W, GRENADE_DMG, ROWS, TILE, doubleShotTime,
   TILE_BRIDGE, TILE_EMPTY, TILE_GRASS, TILE_SWAMP,
 } from '../rules';
 import { rectOverlap, tankHitbox } from './collision';
@@ -144,7 +144,7 @@ export function applyPowerup(world: World, p: Powerup, who: Tank = world.player)
     return;
   }
   if (p.type === 'doubleShot') {
-    world.doubleShot = DOUBLE_SHOT_TIME;
+    world.doubleShot = doubleShotTime(world.doubleLv);
     return;
   }
 

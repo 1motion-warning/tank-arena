@@ -3,6 +3,7 @@ import type { Game } from '../game/game';
 import type { World } from '../game/world';
 import {
   COLS, DIRS, FIELD_H, FIELD_W, ROWS, ROLES, ROLE_IDS, SKILLS, TILE, skillCd, SKILL_LV_MAX,
+  SHIELD_LV_MAX, DOUBLE_LV_MAX, doubleShotTime, shieldPickupTime,
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
   TILE_SWAMP, TILE_LAVA, TILE_BRIDGE, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../game/rules';
@@ -13,7 +14,7 @@ import {
 } from './theme';
 import { touchUi } from '../core/input';
 import { isHiddenFrom, nearHidden } from '../game/systems/visibility';
-import { getSkillLv, skillUpgradeCost } from '../core/save';
+import { getSkillLv, skillUpgradeCost, getShieldLv, shieldUpgradeCost, getDoubleLv, doubleUpgradeCost } from '../core/save';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
 const FIELD_SX = FIELD_W * SCALE;
@@ -405,64 +406,103 @@ export class Renderer {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.font = `700 26px ${FONT}`;
-    ctx.fillText('UPGRADE', 120, 52);
+    ctx.fillText('UPGRADE', 120, 44);
 
     ctx.textAlign = 'right';
     ctx.font = `700 14px ${FONT}`;
-    ctx.fillText(`MEDAL  ${String(game.meta.medal).padStart(5, '0')}`, 840, 52);
+    ctx.fillText(`MEDAL  ${String(game.meta.medal).padStart(5, '0')}`, 840, 44);
 
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 10px ${FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText('↑↓  SELECT   ·   ENTER  UPGRADE   ·   ESC  BACK', VIEW_W / 2, 82);
+    ctx.fillText('↑↓  SELECT   ·   ENTER  UPGRADE   ·   ESC  BACK', VIEW_W / 2, 70);
 
-    for (let i = 0; i < ROLE_IDS.length; i++) {
-      const id = ROLE_IDS[i];
-      const def = ROLES[id];
+    const rowH = 50;
+    const step = 62;
+    const y0 = 88;
+
+    for (let i = 0; i < ROLE_IDS.length + 2; i++) {
       const x = 120;
       const w = 720;
-      const y = 116 + i * 66;
-      const h = 56;
+      const y = y0 + i * step;
       const selected = i === game.upgradeCursor;
-      const lv = getSkillLv(game.meta, id);
-      const cost = skillUpgradeCost(game.meta, id);
-      const affordable = lv < SKILL_LV_MAX && game.meta.medal >= cost;
+
+      let title = '';
+      let sub = '';
+      let skillText = '';
+      let stat = '';
+      let lv = 1;
+      let maxLv = SKILL_LV_MAX;
+      let cost = 0;
+
+      if (i < ROLE_IDS.length) {
+        const id = ROLE_IDS[i];
+        const def = ROLES[id];
+        title = def.name;
+        sub = def.alias || '—';
+        skillText = `R  ${SKILLS[def.skill].name}`;
+        lv = getSkillLv(game.meta, id);
+        cost = skillUpgradeCost(game.meta, id);
+        stat = `CD ${skillCd(def.skill, lv, id).toFixed(1)}s`;
+      } else if (i === ROLE_IDS.length) {
+        title = 'PICKUP · SHIELD';
+        sub = '通用道具（无敌）';
+        skillText = '无敌时长';
+        lv = getShieldLv(game.meta);
+        maxLv = SHIELD_LV_MAX;
+        cost = shieldUpgradeCost(game.meta);
+        stat = `${shieldPickupTime(lv).toFixed(2)}s → ${shieldPickupTime(Math.min(SHIELD_LV_MAX, lv + 1)).toFixed(2)}s`;
+      } else {
+        title = 'PICKUP · DOUBLE';
+        sub = '通用道具（双发）';
+        skillText = '双发时长';
+        lv = getDoubleLv(game.meta);
+        maxLv = DOUBLE_LV_MAX;
+        cost = doubleUpgradeCost(game.meta);
+        stat = `${doubleShotTime(lv).toFixed(2)}s → ${doubleShotTime(Math.min(DOUBLE_LV_MAX, lv + 1)).toFixed(2)}s`;
+      }
+
+      const affordable = lv < maxLv && game.meta.medal >= cost;
 
       ctx.fillStyle = selected ? '#f1f1ec' : PAPER;
-      ctx.fillRect(x, y, w, h);
+      ctx.fillRect(x, y, w, rowH);
       ctx.strokeStyle = INK;
       ctx.lineWidth = selected ? 3 : 1.5;
-      ctx.strokeRect(x, y, w, h);
+      ctx.strokeRect(x, y, w, rowH);
 
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.fillStyle = INK;
-      ctx.font = `700 16px ${FONT}`;
-      ctx.fillText(def.name, x + 16, y + 10);
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillText(title, x + 16, y + 7);
       ctx.fillStyle = INK_SOFT;
       ctx.font = `500 9px ${FONT}`;
-      ctx.fillText(def.alias || '—', x + 16, y + 34);
+      ctx.fillText(sub, x + 16, y + 28);
 
       ctx.fillStyle = INK;
-      ctx.font = `600 12px ${FONT}`;
-      ctx.fillText(`R  ${SKILLS[def.skill].name}`, x + 250, y + 20);
+      ctx.font = `600 11px ${FONT}`;
+      ctx.fillText(skillText, x + 250, y + 17);
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = `500 9px ${FONT}`;
+      ctx.fillText(stat, x + 250, y + 32);
 
-      for (let k = 0; k < SKILL_LV_MAX; k++) {
-        const px = x + 430 + k * 20;
+      const pipW = maxLv === SKILL_LV_MAX ? 18 : 22;
+      for (let k = 0; k < maxLv; k++) {
+        const px = x + 470 + k * pipW;
         ctx.fillStyle = k < lv ? TANK_COLORS.player : PAPER;
-        ctx.fillRect(px, y + 20, 16, 16);
+        ctx.fillRect(px, y + 17, 15, 15);
         ctx.strokeStyle = INK;
         ctx.lineWidth = 1;
-        ctx.strokeRect(px, y + 20, 16, 16);
+        ctx.strokeRect(px, y + 17, 15, 15);
       }
 
       ctx.textAlign = 'right';
-      ctx.font = `700 14px ${FONT}`;
-      ctx.fillStyle = lv >= SKILL_LV_MAX ? INK_SOFT : affordable ? INK : INK_SOFT;
-      ctx.fillText(lv >= SKILL_LV_MAX ? 'MAX' : String(cost), x + w - 16, y + 14);
+      ctx.font = `700 13px ${FONT}`;
+      ctx.fillStyle = lv >= maxLv ? INK_SOFT : affordable ? INK : INK_SOFT;
+      ctx.fillText(lv >= maxLv ? 'MAX' : String(cost), x + w - 16, y + 11);
       ctx.font = `500 8px ${FONT}`;
       ctx.fillStyle = INK_SOFT;
-      ctx.fillText(lv >= SKILL_LV_MAX ? '' : 'MEDAL', x + w - 16, y + 34);
+      ctx.fillText(lv >= maxLv ? '' : 'MEDAL', x + w - 16, y + 30);
     }
 
     ctx.textAlign = 'left';
@@ -715,7 +755,7 @@ export class Renderer {
       const y = p.y * S;
       const t = 16 * S;
 
-      let color = TANK_COLORS.normal;
+      let color: string = TANK_COLORS.normal;
       if (p.type === 'shield') color = TANK_COLORS.fast;
       else if (p.type === 'doubleShot') color = TANK_COLORS.player;
       else if (p.type === 'heal') color = '#d94a6a';
@@ -989,6 +1029,20 @@ export class Renderer {
       ctx.lineWidth = STYLE.outline;
     }
 
+    /* ---- BASTION HP 护盾：蓝色实线环（不足 30% 闪烁） ---- */
+    if ((t.shieldHp ?? 0) > 0) {
+      const ratio = (t.shieldMax ?? 0) > 0 ? (t.shieldHp ?? 0) / (t.shieldMax ?? 1) : 1;
+      const blink = ratio < 0.3 && Math.floor(Date.now() / 120) % 2 === 0;
+      if (!blink) {
+        ctx.strokeStyle = TANK_COLORS.fast;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, half + STYLE.nameGap + 3, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.lineWidth = STYLE.outline;
+      }
+    }
+
     /* ---- 头顶名字（保留原有左右收边 + 顶部放不下时改到下方） ---- */
     const label = nameOverride ?? (t.team === 'player' ? 'YOU' : t.kind.toUpperCase());
     ctx.fillStyle = INK;
@@ -1123,41 +1177,23 @@ export class Renderer {
     }
 
     // 生效中的增益
+    const buffs: string[] = [];
+    if (w.player.shield > 0) buffs.push(`SHIELD ${w.player.shield.toFixed(1)}s`);
+    if (w.doubleShot > 0) buffs.push(`DOUBLE SHOT ${w.doubleShot.toFixed(1)}s`);
+    if (w.powerTimer > 0) buffs.push(`POWER ${w.powerTimer.toFixed(1)}s`);
+    if (w.rushTimer > 0) buffs.push(`RUSH ${w.rushTimer.toFixed(1)}s`);
+    if (w.player.shieldT && w.player.shieldT > 0) {
+      buffs.push(`SHIELD ${w.player.shieldT.toFixed(1)}s·${Math.ceil(w.player.shieldHp ?? 0)}HP`);
+    }
     let by = y + 384;
-    if (w.player.shield > 0) {
-      ctx.fillStyle = INK;
-      ctx.font = `600 9px ${FONT}`;
+    ctx.fillStyle = INK;
+    ctx.font = `600 9px ${FONT}`;
+    for (const buff of buffs) {
+      const sp = buff.indexOf(' ');
       ctx.textAlign = 'left';
-      ctx.fillText('SHIELD', x + 10, by);
+      ctx.fillText(buff.slice(0, sp), x + 10, by);
       ctx.textAlign = 'right';
-      ctx.fillText(`${w.player.shield.toFixed(1)}s`, x + pw - 10, by);
-      by += 16;
-    }
-    if (w.doubleShot > 0) {
-      ctx.fillStyle = INK;
-      ctx.font = `600 9px ${FONT}`;
-      ctx.textAlign = 'left';
-      ctx.fillText('DOUBLE SHOT', x + 10, by);
-      ctx.textAlign = 'right';
-      ctx.fillText(`${w.doubleShot.toFixed(1)}s`, x + pw - 10, by);
-      by += 16;
-    }
-    if (w.powerTimer > 0) {
-      ctx.fillStyle = INK;
-      ctx.font = `600 9px ${FONT}`;
-      ctx.textAlign = 'left';
-      ctx.fillText('POWER', x + 10, by);
-      ctx.textAlign = 'right';
-      ctx.fillText(`${w.powerTimer.toFixed(1)}s`, x + pw - 10, by);
-      by += 16;
-    }
-    if (w.rushTimer > 0) {
-      ctx.fillStyle = INK;
-      ctx.font = `600 9px ${FONT}`;
-      ctx.textAlign = 'left';
-      ctx.fillText('RUSH', x + 10, by);
-      ctx.textAlign = 'right';
-      ctx.fillText(`${w.rushTimer.toFixed(1)}s`, x + pw - 10, by);
+      ctx.fillText(buff.slice(sp + 1), x + pw - 10, by);
       by += 16;
     }
 

@@ -1,7 +1,7 @@
 import type { Bullet, Dir, Tank } from '../../types';
 import {
   BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
-  TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL, TILE_CRATE, TILE_ROCK,
+  TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL, TILE_CRATE, TILE_ROCK, sniperPierceMul,
 } from '../rules';
 import type { World } from '../world';
 import { bulletBox, rectOverlap, tankHitbox } from './collision';
@@ -52,7 +52,9 @@ export function fire(world: World, t: Tank): void {
       team: t.team,
       ownerId: t.id,
       alive: true,
-      dmg: t.dmg * dmgMul,
+      dmg: t.kind === 'sniper' ? t.dmg * sniperPierceMul(t.level) : t.dmg * dmgMul,
+      pierce: t.kind === 'sniper' ? 1 : undefined,
+      hitIds: t.kind === 'sniper' ? [] : undefined,
     });
   }
 
@@ -139,9 +141,31 @@ export function hitTile(world: World, b: Bullet): boolean {
   return false;
 }
 
-export function damageTank(world: World, t: Tank, dmg: number): void {
+export function damageTank(world: World, t: Tank, dmg: number, pierce = false): void {
   if (!t.alive) return;
-  t.hp -= dmg;
+
+  // 无敌（复活盾 / 道具 SHIELD）：免疫一切
+  if (t.shield > 0) return;
+
+  let rest = dmg;
+
+  // BASTION 技能护盾：先扣护盾；穿透弹无视护盾
+  if (!pierce && (t.shieldHp ?? 0) > 0) {
+    const absorb = Math.min(t.shieldHp ?? 0, rest);
+    t.shieldHp = (t.shieldHp ?? 0) - absorb;
+    rest -= absorb;
+    if ((t.shieldHp ?? 0) <= 0) {
+      t.shieldHp = 0;
+      t.shieldT = 0;
+      t.shieldMax = 0;
+    }
+    if (rest <= 0) {
+      world.bus.emit('tank:hit', { id: t.id, hp: t.hp });
+      return;
+    }
+  }
+
+  t.hp -= rest;
   if (t.hp <= 0) {
     killTank(world, t);
   } else {

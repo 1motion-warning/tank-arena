@@ -1,6 +1,6 @@
 import type { EnemyType, GameEvents, GameMode, Intent, LevelData, MetaSave, Phase, RoleId, Tank, ThemeId } from '../types';
 import { EventBus } from '../core/eventbus';
-import { loadMeta, saveMeta, todayKey, getSkillLv, tryUpgradeSkill } from '../core/save';
+import { loadMeta, saveMeta, todayKey, getSkillLv, tryUpgradeSkill, getDoubleLv, tryUpgradeDouble } from '../core/save';
 import { parseLevel } from './level';
 import { makeTank } from './entities';
 import { createWorld, updateWorld, type World } from './world';
@@ -12,6 +12,7 @@ import {
   STAGE_SPAWN_BASE, STAGE_SPAWN_STEP, TILE, ROLE_IDS, playerLevel, roleStats,
   MEDAL_PER_KILL, MEDAL_RUN_CAP, SCRAP_PER_KILL, SCRAP_CLEAR_BONUS,
   DAILY_FIRST_BONUS, ENDLESS_5_ROUND_BONUS, MAX_TANK_LEVEL, scrapNeed,
+  stageMaxEnemies, stageSpawnInterval, stageQueueLength,
 } from './rules';
 import level01 from '../data/levels/level01.json';
 import level02 from '../data/levels/level02.json';
@@ -113,7 +114,7 @@ export class Game {
       row = Math.max(0, Math.min(1, row + dy));
       this.levelCursor = row * 3 + col;
     } else if (this.phase === 'upgrade') {
-      const n = ROLE_IDS.length;
+      const n = ROLE_IDS.length + 2;
       this.upgradeCursor = (this.upgradeCursor + dy + n) % n;
     } else if (this.phase === 'roleSelect') {
       this.moveRoleCursor(dx + dy);
@@ -187,8 +188,14 @@ export class Game {
 
   upgradeSelected(): void {
     if (this.phase !== 'upgrade') return;
-    const id = ROLE_IDS[this.upgradeCursor];
-    if (tryUpgradeSkill(this.meta, id)) saveMeta(this.meta);
+    const i = this.upgradeCursor;
+    if (i < ROLE_IDS.length) {
+      if (tryUpgradeSkill(this.meta, ROLE_IDS[i])) saveMeta(this.meta);
+    } else if (i === ROLE_IDS.length) {
+      if (tryUpgradeShield(this.meta)) saveMeta(this.meta);
+    } else {
+      if (tryUpgradeDouble(this.meta)) saveMeta(this.meta);
+    }
   }
 
   /** 局内货币：击杀 / 过关调用（对外暴露便于测试） */
@@ -295,17 +302,24 @@ export class Game {
       }
     }
 
+    // 队列长度下限（12 + idx）
+    const want = stageQueueLength(idx);
+    while (parsed.enemyQueue.length < want) {
+      parsed.enemyQueue.push(parsed.enemyQueue.length % 3 === 0 ? 'fast' : 'normal');
+    }
+
     const world = createWorld(parsed, this.bus, this.worldSeed(i), this.role);
 
     world.enemyLevel = 1 + Math.floor(idx / 2) + cycle;
     world.spawnInterval = Math.max(
-      ENDLESS_MIN_SPAWN,
-      STAGE_SPAWN_BASE - STAGE_SPAWN_STEP * idx - (this.mode === 'endless' ? ENDLESS_SPAWN_STEP * cycle : 0),
+      this.mode === 'endless' ? 0.8 : 0.9,
+      stageSpawnInterval(idx) - (this.mode === 'endless' ? ENDLESS_SPAWN_STEP * cycle : 0),
     );
-    world.maxEnemies = Math.min(6, (STAGE_MAX_ENEMIES[idx] ?? 4) + (this.mode === 'endless' ? cycle : 0));
+    world.maxEnemies = Math.min(10, stageMaxEnemies(idx) + (this.mode === 'endless' ? cycle : 0));
     world.enemySpeedMul = this.mode === 'endless' && cycle > 0
       ? Math.min(1.8, 1 + cycle * ENDLESS_SPEED_STEP)
       : 1;
+    world.doubleLv = getDoubleLv(this.meta);
 
     this.world = world;
     this.levelIndex = i;

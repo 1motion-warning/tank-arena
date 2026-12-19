@@ -2,8 +2,8 @@ import type { Dir, Mine, Tank } from '../../types';
 import type { World } from '../world';
 import {
   ARTILLERY_DMG, ARTILLERY_SHOTS, DASH_DMG, DASH_TIME, MINE_DMG, MINE_RADIUS, MINE_TTL,
-  PIERCE_DMG_MUL, PIERCE_TARGETS, SKILL_SHIELD_TIME, SLOW_AMOUNT, SLOW_MAX_AMOUNT, SLOW_TIME,
-  skillCd, skillMult,
+  SLOW_AMOUNT, SLOW_MAX_AMOUNT, SLOW_TIME,
+  skillCd, skillMult, skillShieldHp, skillShieldDur, playerPierceMul, playerPierceTargets,
 } from '../rules';
 import { explode } from './fx';
 import { damageTank } from './combat';
@@ -27,7 +27,9 @@ export function useSkill(world: World, who: Tank = world.player, slot: 1 | 2 = 1
     return true;
   }
   if (id === 'shield') {
-    who.shield = SKILL_SHIELD_TIME * mult;
+    who.shieldHp = skillShieldHp(world.skillLv);
+    who.shieldMax = skillShieldHp(world.skillLv);
+    who.shieldT = skillShieldDur(world.skillLv);
     return true;
   }
   if (id === 'pierce') {
@@ -45,8 +47,8 @@ export function useSkill(world: World, who: Tank = world.player, slot: 1 | 2 = 1
       team: 'player',
       ownerId: who.id,
       alive: true,
-      dmg: who.dmg * PIERCE_DMG_MUL * mult,
-      pierce: Math.round(PIERCE_TARGETS * mult),
+      dmg: who.dmg * playerPierceMul(world.skillLv),
+      pierce: playerPierceTargets(world.skillLv),
       hitIds: [],
     });
     return true;

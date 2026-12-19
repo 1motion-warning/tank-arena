@@ -40,6 +40,7 @@ export interface TankBaseStats {
   spdGain: number;
   dmgGain: number;
   rateGain: number;
+  spdCap?: number;
   score: number;
 }
 
@@ -58,12 +59,12 @@ export const PLAYER_BASE: TankBaseStats = {
 };
 
 export const ENEMY_STATS: Record<EnemyType, TankBaseStats> = {
-  normal: { hp: 50, speed: 45, dmg: 10, fireRate: 1.10, bulletSpeed: 150, hpGain: 5, spdGain: 0.01, dmgGain: 1.5, rateGain: 0.005, score: 100 },
-  fast:   { hp: 40, speed: 80, dmg: 8,  fireRate: 1.25, bulletSpeed: 170, hpGain: 3, spdGain: 0.03, dmgGain: 1,   rateGain: 0.01,  score: 200 },
-  heavy:  { hp: 120, speed: 32, dmg: 8, fireRate: 1.50, bulletSpeed: 130, hpGain: 10, spdGain: 0.005, dmgGain: 1, rateGain: 0.005, score: 300 },
-  turret: { hp: 150, speed: 0,  dmg: 18, fireRate: 1.80, bulletSpeed: 140, hpGain: 12, spdGain: 0,   dmgGain: 2,   rateGain: 0.01,  score: 300 },
-  sniper: { hp: 40, speed: 28, dmg: 30, fireRate: 2.20, bulletSpeed: 380, hpGain: 2, spdGain: 0.01, dmgGain: 4,   rateGain: 0.005, score: 250 },
-  bomber: { hp: 30, speed: 95, dmg: 30, fireRate: 99,   bulletSpeed: 0,   hpGain: 4, spdGain: 0.02, dmgGain: 3,   rateGain: 0,     score: 200 },
+  normal: { hp: 50, speed: 45, dmg: 10, fireRate: 1.10, bulletSpeed: 150, hpGain: 12, spdGain: 2, dmgGain: 2, rateGain: 0.01, score: 100 },
+  fast:   { hp: 40, speed: 80, dmg: 8,  fireRate: 1.25, bulletSpeed: 170, hpGain: 6, spdGain: 6, dmgGain: 3, rateGain: 0.01, score: 200 },
+  heavy:  { hp: 120, speed: 32, dmg: 8, fireRate: 1.50, bulletSpeed: 130, hpGain: 22, spdGain: 0, dmgGain: 3, rateGain: 0.01, score: 300 },
+  turret: { hp: 150, speed: 0,  dmg: 18, fireRate: 1.80, bulletSpeed: 140, hpGain: 14, spdGain: 0, dmgGain: 3, rateGain: 0, score: 300 },
+  sniper: { hp: 40, speed: 20, dmg: 30, fireRate: 2.6, bulletSpeed: 380, hpGain: 5, spdGain: 2, dmgGain: 3, rateGain: 0.05, spdCap: 40, score: 250 },
+  bomber: { hp: 30, speed: 95, dmg: 30, fireRate: 99,   bulletSpeed: 0,   hpGain: 5, spdGain: 4, dmgGain: 4, rateGain: 0, score: 200 },
 };
 
 export function tankStats(kind: 'player' | EnemyType, level: number): CombatStats {
@@ -215,3 +216,42 @@ export const SCRAP_CLEAR_BONUS = 20;
 export const MEDAL_RUN_CAP = 199;
 export const DAILY_FIRST_BONUS = 50;
 export const ENDLESS_5_ROUND_BONUS = 30;
+
+/* ================= v2.1 战斗数值 ================= */
+export const PIERCE_PLAYER_LV_MAX = 8;
+export function playerPierceMul(skillLv: number): number {
+  const l = Math.max(1, Math.min(PIERCE_PLAYER_LV_MAX, skillLv));
+  return 0.3 + (0.4 * (l - 1)) / (PIERCE_PLAYER_LV_MAX - 1);
+}
+export function playerPierceTargets(skillLv: number): number {
+  const l = Math.max(1, Math.min(PIERCE_PLAYER_LV_MAX, skillLv));
+  return 2 + Math.floor((l - 1) / 2);
+}
+
+export const SNIPER_LV_MAX = 10;
+export const SNIPER_SPEED_CAP = 40;
+export function sniperPierceMul(enemyLevel: number): number {
+  const l = Math.max(1, Math.min(SNIPER_LV_MAX, enemyLevel));
+  return 0.3 + (0.4 * (l - 1)) / (SNIPER_LV_MAX - 1);
+}
+
+export const SKILL_SHIELD_HP = 30;
+export function skillShieldHp(lv: number): number {
+  const l = Math.max(1, Math.min(SKILL_LV_MAX, lv));
+  return Math.round(SKILL_SHIELD_HP * (1 + 0.2 * (l - 1)));
+}
+export function skillShieldDur(lv: number): number {
+  const l = Math.max(1, Math.min(SKILL_LV_MAX, lv));
+  return 1 + (l - 1) / (SKILL_LV_MAX - 1);
+}
+
+export const DOUBLE_LV_MAX = 5;
+export const DOUBLE_UPGRADE_COST = [150, 300, 600, 1200];
+export function doubleShotTime(lv: number): number {
+  const l = Math.max(1, Math.min(DOUBLE_LV_MAX, lv));
+  return 7 + 1.25 * (l - 1);
+}
+
+export function stageMaxEnemies(idx: number): number { return Math.min(10, 4 + Math.floor(idx / 2)); }
+export function stageSpawnInterval(idx: number): number { return Math.max(0.9, 2.0 - 0.06 * idx); }
+export function stageQueueLength(idx: number): number { return 12 + idx; }
