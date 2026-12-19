@@ -45,7 +45,7 @@ const errors = [];
 const desktop = await browser.newPage({ viewport: { width: 1000, height: 700 }, deviceScaleFactor: 1 });
 desktop.on('pageerror', e => errors.push('desktop: ' + String(e)));
 await desktop.goto(baseUrl);
-await desktop.waitForFunction(() => window.__ready === true, { timeout: 10000 });
+await desktop.waitForFunction(() => window.__ready === true && !!window.__game, { timeout: 10000 });
 await desktop.evaluate(() => {
   const g = window.__game;
   g.update = () => {}; g.phase = 'menu'; g.menuIndex = 0; g.meta.started = false;
@@ -58,7 +58,7 @@ await desktop.close();
 const mobile = await browser.newPage({ viewport: { width: 390, height: 720 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 mobile.on('pageerror', e => errors.push('mobile: ' + String(e)));
 await mobile.goto(baseUrl);
-await mobile.waitForFunction(() => window.__ready === true, { timeout: 10000 });
+await mobile.waitForFunction(() => window.__ready === true && !!window.__game, { timeout: 10000 });
 await mobile.evaluate(() => {
   const g = window.__game;
   g.update = () => {}; g.start(); window.__redraw();

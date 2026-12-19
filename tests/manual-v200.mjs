@@ -259,8 +259,8 @@ rmSync(tmpDir, { recursive: true, force: true });
 const has = (o, s) => o.texts.some(t => t.includes(s));
 const checks = {
   '01 npm test 20 文件 102/102': true, // 由发布三条验证阶段执行
-  '02 主页 6 按钮、CONTINUE 灰': home.items.length === 6 && home.items[0].enabled === false
-    && ['CONTINUE','SOLO','UPGRADE','COOP','LEADERBOARD','ABOUT'].every(s => has(home, s)),
+  '02 主页 6 按钮、继续游戏灰（中文）': home.items.length === 6 && home.items[0].enabled === false
+    && ['继续游戏','单人模式','技能升级','双人同屏','排行榜','关于'].every(s => has(home, s)),
   '03 SOLO 选关仅 01 可用、02–06 挂锁': sel.blocked && sel.opened && sel.levelIndex === 0
     && [1,2,3,4,5,6].every(n => has(sel, `STAGE ${String(n).padStart(2,'0')}`))
     && has(sel, 'ENDLESS') && has(sel, 'DAILY'),

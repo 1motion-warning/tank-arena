@@ -93,12 +93,12 @@ export class Game {
   menuItems(): Array<{ id: 'continue' | 'solo' | 'upgrade' | 'coop' | 'board' | 'about'; label: string; enabled: boolean }> {
     const last = this.meta.lastLevel + 1;
     return [
-      { id: 'continue', label: this.meta.started ? `CONTINUE  ·  STAGE ${String(last).padStart(2, '0')}` : 'CONTINUE  ·  NO SAVE', enabled: this.meta.started },
-      { id: 'solo', label: 'SOLO  ·  STAGE SELECT', enabled: true },
-      { id: 'upgrade', label: 'UPGRADE  ·  SKILLS', enabled: true },
-      { id: 'coop', label: 'COOP  ·  2 PLAYERS', enabled: true },
-      { id: 'board', label: 'LEADERBOARD', enabled: true },
-      { id: 'about', label: 'ABOUT', enabled: true },
+      { id: 'continue', label: this.meta.started ? `继续游戏  ·  第 ${String(last).padStart(2, '0')} 关` : '继续游戏  ·  无存档', enabled: this.meta.started },
+      { id: 'solo', label: '单人模式  ·  选择关卡', enabled: true },
+      { id: 'upgrade', label: '技能升级', enabled: true },
+      { id: 'coop', label: '双人同屏  ·  2 人', enabled: true },
+      { id: 'board', label: '排行榜', enabled: true },
+      { id: 'about', label: '关于', enabled: true },
     ];
   }
 

@@ -1,4 +1,4 @@
-import type { EnemyType, Tank } from '../types';
+import type { EnemyType, RoleId, SkillId, Tank } from '../types';
 import type { Game } from '../game/game';
 import type { World } from '../game/world';
 import {
@@ -17,6 +17,19 @@ import { getSkillLv, skillUpgradeCost } from '../core/save';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
 const FIELD_SX = FIELD_W * SCALE;
+
+/** 主页中文名（仅用于 drawMenu；其他界面沿用英文定义） */
+const MENU_ROLE_CN: Record<RoleId, { name: string; alias: string }> = {
+  gale:    { name: '疾风',   alias: '天王星' },
+  bastion: { name: '堡垒',   alias: '独眼巨人' },
+  eye:     { name: '天眼',   alias: '林叩斯' },
+  zeus:    { name: '宙斯',   alias: '' },
+  sapper:  { name: '工兵',   alias: '赫拉克勒斯' },
+  froze:   { name: '冰霜',   alias: '喀俄涅' },
+};
+const MENU_SKILL_CN: Record<SkillId, string> = {
+  dash: '冲刺', shield: '护盾', pierce: '穿透', artillery: '炮击', mine: '地雷', slow: '减速',
+};
 
 function formatTime(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -87,7 +100,7 @@ export class Renderer {
       ctx.fillText(t, VIEW_W / 2, y);
     };
 
-    center('TANK ARENA  ·  v2.0', 42, `600 10px ${FONT}`, INK_SOFT);
+    center('坦克大战  ·  v2.0', 42, `600 10px ${FONT}`, INK_SOFT);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -95,8 +108,8 @@ export class Renderer {
     ctx.lineTo(580, 58);
     ctx.stroke();
 
-    center('TANK ARENA', 130, `700 52px ${FONT}`, INK);
-    center('2D TANK BATTLE  ·  CANVAS EDITION', 176, `500 10px ${FONT}`, INK_SOFT);
+    center('坦克大战', 130, `700 52px ${FONT}`, INK);
+    center('2D 坦克大战  ·  Canvas 版', 176, `500 10px ${FONT}`, INK_SOFT);
 
     const items = game.menuItems();
     for (let i = 0; i < items.length; i++) {
@@ -118,10 +131,11 @@ export class Renderer {
     }
 
     const roleDef = ROLES[game.role];
-    const alias = roleDef.alias ? ` · ${roleDef.alias}` : '';
-    center(`ROLE  ${roleDef.name}${alias}    R  ${SKILLS[roleDef.skill].name}`, 512, `600 10px ${FONT}`, INK_SOFT);
-    center('↑↓  SELECT  ·  ENTER  CONFIRM  ·  C  ROLE  ·  ESC  BACK', 536, `500 9px ${FONT}`, INK_SOFT);
-    center(`BEST  ${String(game.meta.best).padStart(5, '0')}`, 576, `700 13px ${FONT}`, INK);
+    const roleCn = MENU_ROLE_CN[game.role];
+    const alias = roleCn.alias ? ` · ${roleCn.alias}` : '';
+    center(`角色  ${roleCn.name}${alias}    R  ${MENU_SKILL_CN[roleDef.skill]}`, 512, `600 10px ${FONT}`, INK_SOFT);
+    center('↑↓  选择  ·  Enter 确认  ·  C 换角色  ·  Esc 返回', 536, `500 9px ${FONT}`, INK_SOFT);
+    center(`最高分  ${String(game.meta.best).padStart(5, '0')}`, 576, `700 13px ${FONT}`, INK);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
