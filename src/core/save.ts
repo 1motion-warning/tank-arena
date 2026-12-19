@@ -44,7 +44,11 @@ export function saveBest(v: number): void {
  */
 export function attachBestPersistence(game: Game): () => void {
   game.best = loadBest();
+  let lastSaved = game.best;
   return game.bus.on('tank:destroyed', () => {
-    if (game.best > loadBest()) saveBest(game.best);
+    if (game.best > lastSaved) {
+      saveBest(game.best);
+      lastSaved = game.best;
+    }
   });
 }

@@ -8,6 +8,7 @@ export const POWERUP_TTL = 12;
 export const DROP_CHANCE = 0.15;
 export const SHIELD_TIME = 8;
 export const DOUBLE_SHOT_TIME = 15;
+export const GRENADE_RADIUS = 80;   // 5 格（逻辑像素）
 
 const TYPES: PowerupType[] = ['shield', 'doubleShot', 'grenade'];
 
@@ -51,9 +52,16 @@ export function applyPowerup(world: World, p: Powerup): void {
     world.doubleShot = DOUBLE_SHOT_TIME;
     return;
   }
-  // grenade：清屏；不调用 killTank，避免与 combat 循环依赖，也不二次掉落
+
+  // 手雷（T-024）：以玩家为中心，GRENADE_RADIUS 内的敌人被击毁；不再清屏
+  const cx = world.player.x + 8;
+  const cy = world.player.y + 8;
+  const r2 = GRENADE_RADIUS * GRENADE_RADIUS;
   for (const e of world.enemies) {
     if (!e.alive) continue;
+    const dx = e.x + 8 - cx;
+    const dy = e.y + 8 - cy;
+    if (dx * dx + dy * dy > r2) continue;
     e.alive = false;
     explode(world, e.x + 8, e.y + 8);
     world.bus.emit('tank:destroyed', { id: e.id, x: e.x + 8, y: e.y + 8, team: e.team, kind: e.kind });

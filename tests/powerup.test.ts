@@ -5,7 +5,7 @@ import { createWorld, type World } from '../src/game/world';
 import { makeTank } from '../src/game/entities';
 import { fire } from '../src/game/systems/combat';
 import {
-  DOUBLE_SHOT_TIME, SHIELD_TIME, maybeDropPowerup, updatePowerups,
+  DOUBLE_SHOT_TIME, GRENADE_RADIUS, SHIELD_TIME, maybeDropPowerup, updatePowerups,
 } from '../src/game/systems/powerup';
 import { ENEMY_STATS } from '../src/game/rules';
 import type { GameEvents, LevelData, Powerup, PowerupType } from '../src/types';
@@ -75,18 +75,20 @@ describe('powerup pickup', () => {
     expect(w2.bullets.filter(b => b.ownerId === w2.player.id)).toHaveLength(1);
   });
 
-  it('手雷：清掉全场敌人并广播 tank:destroyed', () => {
+  it('手雷：半径内敌人被击毁，半径外存活', () => {
     const w = makeWorld();
-    w.enemies.push(makeTank(601, 'enemy', 16, 16, 'normal', ENEMY_STATS.normal));
-    w.enemies.push(makeTank(602, 'enemy', 64, 16, 'fast', ENEMY_STATS.fast));
+    const inside = makeTank(601, 'enemy', w.player.x, w.player.y, 'normal', ENEMY_STATS.normal);
+    const outside = makeTank(602, 'enemy', w.player.x, w.player.y - GRENADE_RADIUS - 16, 'fast', ENEMY_STATS.fast);
+    w.enemies.push(inside, outside);
     w.powerups.push({ id: 9, type: 'grenade', x: w.player.x, y: w.player.y, ttl: 12 });
     const dead: number[] = [];
     w.bus.on('tank:destroyed', (e) => { dead.push(e.id); });
 
     updatePowerups(w, 1 / 60);
 
-    expect(w.enemies.every(e => !e.alive)).toBe(true);
-    expect(dead).toHaveLength(2);
+    expect(inside.alive).toBe(false);
+    expect(outside.alive).toBe(true);
+    expect(dead).toEqual([601]);
   });
 
   it('道具超时自动消失', () => {
