@@ -16,5 +16,5 @@
     ".....BBB.....",
     ".....B#B....."
   ],
-  "enemyQueue": ["fast", "fast", "heavy", "normal", "fast", "heavy", "fast", "normal", "heavy", "fast", "fast", "heavy", "normal", "fast", "heavy"]
+  "enemyQueue": ["fast", "fast", "heavy", "normal", "fast", "heavy", "fast", "normal", "heavy", "fast", "fast", "heavy", "normal", "fast", "heavy", "turret", "sniper"]
 }

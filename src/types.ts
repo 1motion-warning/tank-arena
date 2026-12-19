@@ -1,6 +1,6 @@
 export type Dir = 0 | 1 | 2 | 3;
 export type Team = 'player' | 'enemy';
-export type EnemyType = 'normal' | 'fast' | 'heavy';
+export type EnemyType = 'normal' | 'fast' | 'heavy' | 'turret' | 'sniper' | 'bomber';
 export type PowerupType = 'shield' | 'doubleShot' | 'grenade';
 export type Phase = 'menu' | 'playing' | 'paused' | 'levelClear' | 'gameOver';
 export type GameMode = 'campaign' | 'endless' | 'daily';

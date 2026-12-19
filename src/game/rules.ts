@@ -28,6 +28,9 @@ export const ENEMY_STATS: Record<EnemyType, { speed: number; fireRate: number; b
   normal: { speed: 45, fireRate: 1.1, bulletSpeed: 150, hp: 1, score: 100 },
   fast:   { speed: 78, fireRate: 1.3, bulletSpeed: 170, hp: 1, score: 200 },
   heavy:  { speed: 34, fireRate: 1.5, bulletSpeed: 130, hp: 3, score: 300 },
+  turret: { speed: 0,  fireRate: 1.4, bulletSpeed: 150, hp: 5, score: 300 },
+  sniper: { speed: 28, fireRate: 2.2, bulletSpeed: 380, hp: 1, score: 250 },
+  bomber: { speed: 95, fireRate: 99,  bulletSpeed: 0,   hp: 1, score: 200 },
 };
 
 export const MAX_ENEMIES_ON_SCREEN = 4;

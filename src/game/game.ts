@@ -38,7 +38,7 @@ export class Game {
   lives = PLAYER_LIVES;
   won = false;
   time = 0;
-  kills: Record<EnemyType, number> = { normal: 0, fast: 0, heavy: 0 };
+  kills: Record<EnemyType, number> = { normal: 0, fast: 0, heavy: 0, turret: 0, sniper: 0, bomber: 0 };
   world: World | null = null;
 
   private respawnTimer = 0;
@@ -74,7 +74,7 @@ export class Game {
     this.levelIndex = 0;
     this.won = false;
     this.time = 0;
-    this.kills = { normal: 0, fast: 0, heavy: 0 };
+    this.kills = { normal: 0, fast: 0, heavy: 0, turret: 0, sniper: 0, bomber: 0 };
     this.respawnTimer = 0;
     this.respawnWait = 0;
     this.loadLevel(0);

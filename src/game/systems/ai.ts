@@ -5,7 +5,7 @@ import {
 } from '../rules';
 import type { World } from '../world';
 import { canPlace, tryMove } from './movement';
-import { fire } from './combat';
+import { fire, killTank } from './combat';
 
 /** 流场：每格到目标（基地相邻格 / 玩家所在格）的最小代价，不可达为 -1。 */
 export interface FlowField {
@@ -135,9 +135,22 @@ export function pickAim(world: World, t: Tank): boolean {
   return world.rng.next() >= pPlayer;
 }
 
+/** 有直线视野的目标：先玩家后基地 */
+function losTarget(world: World, e: Tank): Dir | null {
+  if (world.player.alive) {
+    const d = losDirTo(world, e, world.player.x, world.player.y);
+    if (d !== null) return d;
+  }
+  return losDirTo(world, e, BASE_TILE.tx * TILE, BASE_TILE.ty * TILE);
+}
+
 /** 沿流场梯度下降选方向；更近但被砖挡 → 面向砖墙（配合 brickAhead 持续开火）。 */
 export function chooseDir(world: World, t: Tank): Dir {
-  const f = getFlowField(world, pickAim(world, t));
+  return chooseDirAim(world, t, pickAim(world, t));
+}
+
+function chooseDirAim(world: World, t: Tank, aimBase: boolean): Dir {
+  const f = getFlowField(world, aimBase);
   const [tx, ty] = tileOf(t);
   const cur = distAt(f, tx, ty);
 
@@ -219,6 +232,9 @@ export function losDirTo(world: World, from: Tank, toX: number, toY: number): Di
 }
 
 export function updateEnemy(world: World, e: Tank, dt: number): void {
+  if (e.kind === 'turret') { updateTurret(world, e, dt); return; }
+  if (e.kind === 'bomber') { updateBomber(world, e, dt); return; }
+
   e.aiTimer -= dt;
   if (e.aiTimer <= 0) {
     e.aiTimer = 0.4 + world.rng.next() * 0.6;
@@ -228,21 +244,53 @@ export function updateEnemy(world: World, e: Tank, dt: number): void {
   if (world.player.alive) others.push(world.player);
   tryMove(world.grid, e, e.dir, dt, others);
 
-  // 开火：视野内（玩家/基地）→ 转向并必开火；正前是砖 → 开火；否则 3% 随机
+  // 开火：视野内 → 转向必开火；狙击手只吃视野；其余保留撞砖 + 3% 随机
   if (e.cd <= 0) {
-    let fired = false;
-    const targets: Array<[number, number]> = [];
-    if (world.player.alive) targets.push([world.player.x, world.player.y]);
-    targets.push([BASE_TILE.tx * TILE, BASE_TILE.ty * TILE]);
-    for (const [tx, ty] of targets) {
-      const d = losDirTo(world, e, tx, ty);
-      if (d !== null) {
-        e.dir = d;
-        fire(world, e);
-        fired = true;
-        break;
-      }
+    const d = losTarget(world, e);
+    if (d !== null) {
+      e.dir = d;
+      fire(world, e);
+    } else if (e.kind !== 'sniper' && (brickAhead(world, e) || world.rng.next() < 0.03)) {
+      fire(world, e);
     }
-    if (!fired && (brickAhead(world, e) || world.rng.next() < 0.03)) fire(world, e);
+  }
+}
+
+/** 炮台：原地不动；有视野就转向开火，没视野每 1.2s 转 90° / 偶尔盲射 */
+function updateTurret(world: World, e: Tank, dt: number): void {
+  e.aiTimer -= dt;
+  if (e.aiTimer <= 0) {
+    e.aiTimer = 1.2;
+    const seen = losTarget(world, e);
+    if (seen !== null) e.dir = seen;
+    else e.dir = ((e.dir + 1) % 4) as Dir;
+  }
+  if (e.cd <= 0) {
+    const seen = losTarget(world, e);
+    if (seen !== null) {
+      e.dir = seen;
+      fire(world, e);
+    } else if (world.rng.next() < 0.4) {
+      fire(world, e);
+    }
+  }
+}
+
+/** 自爆兵：直扑玩家；接触（<14px）即自爆并击杀玩家（护盾免伤） */
+function updateBomber(world: World, e: Tank, dt: number): void {
+  e.aiTimer -= dt;
+  if (e.aiTimer <= 0) {
+    e.aiTimer = 0.3;
+    e.dir = chooseDirAim(world, e, !world.player.alive);
+  }
+  const others = world.enemies.filter(o => o !== e && o.alive);
+  if (world.player.alive) others.push(world.player);
+  tryMove(world.grid, e, e.dir, dt, others);
+
+  if (world.player.alive &&
+      Math.abs(world.player.x - e.x) < 14 &&
+      Math.abs(world.player.y - e.y) < 14) {
+    killTank(world, e);
+    if (world.player.shield <= 0) killTank(world, world.player);
   }
 }

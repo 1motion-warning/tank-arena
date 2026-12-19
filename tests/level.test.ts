@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseLevel, validateLevel } from '../src/game/level';
 import { buildFlowField } from '../src/game/systems/ai';
-import { BASE_TILE, SPAWN_POINTS } from '../src/game/rules';
+import { BASE_TILE, ENEMY_STATS, SPAWN_POINTS } from '../src/game/rules';
 import type { LevelData } from '../src/types';
 import level01 from '../src/data/levels/level01.json';
 import level02 from '../src/data/levels/level02.json';
@@ -41,7 +41,7 @@ describe('level', () => {
     expect(counts[0]).toBeLessThan(counts[1]);
     expect(counts[1]).toBeLessThan(counts[2]);
     for (const lv of [level04, level05, level06] as unknown as LevelData[]) {
-      expect(lv.enemyQueue.every(e => e === 'normal' || e === 'fast' || e === 'heavy')).toBe(true);
+      expect(lv.enemyQueue.every(e => e in ENEMY_STATS)).toBe(true);
     }
   });
 });

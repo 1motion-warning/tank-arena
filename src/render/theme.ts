@@ -9,6 +9,9 @@ export const TANK_COLORS = {
   normal: '#e0402f',
   fast: '#2f6fd0',
   heavy: '#8a4fd0',
+  turret: '#6b7280',
+  sniper: '#e08a2f',
+  bomber: '#b0302a',
 } as const;
 
 export const FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace';
