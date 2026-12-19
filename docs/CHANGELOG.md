@@ -4,6 +4,8 @@
 - 技能等级上限 5 → 8（花费 360 / 900 / 2100 / 4500 / 7200 / 11500 / 18000）
 - 玩家六角色坦克造型区分：GALE 梭形速度线 / BASTION 宽体重甲铆钉 / THE EYE 单眼炮塔 / ZEUS 闪电线圈 / SAPPER 工程车 X + 货箱 / FROZE 六边形雪花；炮塔中心角色点缀色（ROLE_ACCENT）
 - 敌人造型保持原样（同轮廓、颜色区分）
+- 上线: 2026-12-19 · https://tank-arena-14008.app.workbuddy.host/?sharecode=WX5EVADOJX
+- 网页端为唯一对外发布形态；不对外打 zip / 单文件试玩版，不出 Release，`dist/` 仅本地备份
 
 ## v2.0.0 — 2026-12-19
 

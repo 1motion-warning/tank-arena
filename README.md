@@ -1,6 +1,8 @@
-# Tank Arena v2.0.0
+# Tank Arena v2.0.1
 
-白纸黑框风格的 2D 坦克大战：保护基地，消灭全部敌人。纯 Canvas 2D，无运行时依赖，支持键盘与触屏，含同屏双人模式。
+线上试玩：https://tank-arena-14008.app.workbuddy.host/?sharecode=WX5EVADOJX
+
+白纸黑框风格的 2D 坦克大战：保护基地，消灭全部敌人。纯 Canvas 2D，无运行时依赖，支持键盘与触屏，含同屏双人模式。网页端为唯一对外发布形态；`dist/` 仅作本地备份，不对外打 zip / 单文件试玩版，不出 Release。
 
 ## 运行
 
@@ -8,10 +10,10 @@
 npm i
 npm run dev      # 本地开发（默认 http://localhost:5173）
 npm run typecheck && npm test && npm run build   # 三条验证：20 文件 102/102
-npm run build:standalone  # 生成双击即玩的「试玩版-坦克大战.html」
+npm run build:standalone  # 生成单文件试玩版（仅本地备份，不对外发布）
 ```
 
-构建产物在 `dist/`。发布包 `tank-arena-v2.0.0.zip` 内含 `dist/`、单文件试玩版、README、CHANGELOG 与任务/设计/美术文档。
+构建产物在 `dist/`（本地备份，不对外发布）。
 
 ## 操作
 

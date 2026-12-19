@@ -95,3 +95,7 @@
 > **v2.0.0 — 2026-12-19 发布**：T-001~T-039 全部标完成（历史「待复核 / 待开工」项按 v2.0.0 已交付功能统一收口；看板实际编号止于 T-038b / T-037，无 T-039 条目）。T-037 已由 dsh 验收通过 ✅。typecheck 0 错、20 文件 102/102 全绿、build 通过；发布包 `tank-arena-v2.0.0.zip` 已打、tag `v2.0.0` 已建、13 项冒烟全过。线上未更新（等明确指令）。
 
 > **v2.0.1 — 2026-12-19 完成**：技能等级上限 5→8（7 档花费 360/900/2100/4500/7200/11500/18000）；玩家六角色坦克造型（GALE 梭形 / BASTION 八边重甲 / THE EYE 单眼 / ZEUS 闪电 / SAPPER 工程车 / FROZE 六边雪花，点缀色 `ROLE_ACCENT`），敌人造型保持原样；新增 `docs/ART-ROLES.md`。typecheck 0 错、20 文件 102/102 全绿、build 通过；手测 7 张截图（6 角色 + UPGRADE 8 级屏）。
+
+> **v2.0.1 上线 — 2026-12-19**：https://tank-arena-14008.app.workbuddy.host/?sharecode=WX5EVADOJX （备用静态托管，GitHub Pages 因出口代理 502 不可用）。网页端为唯一对外发布形态；不对外打 zip / 单文件试玩版，不出 Release。线上 10 项验证：首页 6 按钮 ✅ / Network 仅 HTML+JS 且 200 ✅ / Console 0 报错（内联 favicon 消除 404）✅ / SOLO→选关→第 1 关 ✅（通关解锁/MEDAL 由本地冒烟 13/13 佐证）/ 榜单刷新持久化 ✅ / UPGRADE 8 级屏 ✅（本地截图）/ 6 角色造型 ✅（本地截图）/ COOP 双人 ✅ / 手机摇杆+FIRE+技能槽、无横向滚动 ✅ / `?mode=endless` 仅配置模式不直接开局 ❌（待 dsh 出码）。截图：`shot-live-home-v201.png`、`shot-live-mobile-v201.png`。
+
+> **待补推（push pending）**：GitHub HTTPS 出口代理 502、直连超时，SSH 无 key，gh 未安装；未 push 的本地提交为 `07c279b feat(visual): 8-level skill upgrades + distinct player tank skins per role` 及本次 release 提交（含 `README.md` / `docs/CHANGELOG.md` / `docs/TASKS.md` / `docs/ART-ROLES.md` / `index.html` / `package.json` / `tests/manual-live-v201.mjs`），本地 tag `v2.0.1` 待补推。GitHub Pages 的 `Settings → Pages → Source = GitHub Actions` 仍需在网络恢复后确认。
