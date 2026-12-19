@@ -55,3 +55,8 @@
 2. GitHub Pages 需在仓库 Settings → Pages → Source 选 GitHub Actions；Actions 跑完后确认首页 URL 200。
 3. T-012：收到 6 张参考图后逐项核对，按 STYLE + ROLE_ACCENT 参数化精修。
 4. `STYLE` 数值是屏幕 px，不是 CSS 字符串；已写入 ART-ROLES 第 6 节。
+
+## 8. 补充：最后一个交接提交待补推
+- 写入本交接单后本地新增 `c322e4b docs(release): handoff v2.0.1 live verification`（含本文件与 TASKS 的 push 状态更新）。
+- 随后网络再次中断：清空代理直连 `Failed to connect to github.com:443`，走代理 `CONNECT tunnel failed 502`；`c322e4b` 暂未 push，远端仍停在 `67b4561`，tag `v2.0.1` 已 push。
+- 网络恢复后只需 `git push origin HEAD`（清空代理），无需重打 tag。
