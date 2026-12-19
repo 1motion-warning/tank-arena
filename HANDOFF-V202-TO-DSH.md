@@ -37,5 +37,5 @@
 
 ## 7. 未解决问题
 - 线上仍为备用静态托管；GitHub Pages 地址 404，需手动设置 Source = GitHub Actions。
-- 上次网络中断遗留的 `c322e4b` / `236593d` 及本次提交仍待补推。
+- 所有本地提交已 push：`origin/main` = `f98a031`（含 `bc8fe6b`、`236593d`、`c322e4b`）；tag `v2.0.2` 已建并推送。
 - T-012（参考图）与 `?mode=endless` 直接开局仍待 dsh 后续出码。
