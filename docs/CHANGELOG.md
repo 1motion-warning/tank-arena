@@ -22,6 +22,7 @@ BOG CROC（潜行+冲刺）/ DUNE WORM（钻地+8 向震地波）/ MAGMA COLOSSU
 ### 其他
 - 炮口跟随移动方向（取消鼠标瞄准 / 自动瞄准）
 - 存档 v3：新增 shieldLv / doubleLv；解锁上限 19
+- 上线: 2026-12-19 · https://tank-arena-14008.app.workbuddy.host/?sharecode=WX5EVADOJX
 
 ## v2.0.3 — 2026-12-19
 - 局内新道具 4 种：MED-KIT +30 HP（固定）· SCRAP 箱 +12 · POWER 10s（伤害+25%/弹速+15%）· RUSH 8s（移速+20%/射速+15%）
