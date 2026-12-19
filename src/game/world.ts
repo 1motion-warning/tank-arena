@@ -3,10 +3,8 @@ import { EventBus } from '../core/eventbus';
 import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
 import { makeTank } from './entities';
-import {
-  AIM_TURN_RATE, DASH_SPEED_MUL, MAX_ENEMIES_ON_SCREEN, PLAYER_START, ROLES, SPAWN_INTERVAL, TILE, roleStats,
-} from './rules';
-import { aimTargetAngle, turnToward } from './systems/aim';
+import { DIR_ANGLE } from './systems/aim';
+import { DASH_SPEED_MUL, MAX_ENEMIES_ON_SCREEN, PLAYER_START, ROLES, SPAWN_INTERVAL, TILE, roleStats } from './rules';
 import { tryMove } from './systems/movement';
 import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
@@ -120,9 +118,6 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
     p.cd -= dt;
     if (p.shield > 0) p.shield -= dt;
 
-    const aimTarget = aimTargetAngle(world, p, intent);
-    if (aimTarget !== null) p.aim = turnToward(p.aim ?? aimTarget, aimTarget, AIM_TURN_RATE * dt);
-
     if (intent.moveDir !== null) {
       const baseSpeed = p.speed;
       const mul = terrainSpeedMul(world, p) * (world.dashTimer > 0 ? DASH_SPEED_MUL : 1);
@@ -132,6 +127,7 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
       tryMove(world.grid, p, intent.moveDir, dt, others);
       p.speed = baseSpeed;
     }
+    p.aim = DIR_ANGLE[p.dir];      // 炮口 = 车体朝向
     if (intent.fire) fire(world, p);
   }
 
@@ -139,9 +135,6 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
   if (q && q.alive && intent2) {
     q.cd -= dt;
     if (q.shield > 0) q.shield -= dt;
-
-    const aimTarget2 = aimTargetAngle(world, q, intent2);
-    if (aimTarget2 !== null) q.aim = turnToward(q.aim ?? aimTarget2, aimTarget2, AIM_TURN_RATE * dt);
 
     if (intent2.moveDir !== null) {
       const baseSpeed = q.speed;
@@ -152,6 +145,7 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
       tryMove(world.grid, q, intent2.moveDir, dt, others);
       q.speed = baseSpeed;
     }
+    q.aim = DIR_ANGLE[q.dir];      // P2 炮口 = 车体朝向
     if (intent2.fire) fire(world, q);
   }
 

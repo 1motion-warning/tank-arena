@@ -378,7 +378,8 @@ export class Renderer {
       'ROLES    GALE · BASTION · THE EYE · ZEUS · SAPPER · FROZE',
       '',
       'CONTROLS  WASD/Arrows move · Space fire · R skill · P pause',
-      '          Mouse aim · Touch joystick (left) + FIRE (right)',
+      '          Barrel follows move direction',
+      'TOUCH     Joystick (left) · FIRE (right)',
       '',
       '（关于我们的内容待补充）',
     ];

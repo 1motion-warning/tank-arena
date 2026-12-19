@@ -44,12 +44,18 @@ describe('turret aim (T-032)', () => {
     expect(b.y).toBeLessThan(y0);
   });
 
-  it('updateWorld 旋转玩家炮塔且限速', () => {
+  it('玩家炮口与车体朝向一致（跟随移动方向）', () => {
     const w = makeWorld();
     w.player.aim = 0;
-    w.enemies.push(makeTank(902, 'enemy', w.player.x, w.player.y - 64, 'normal', ENEMY_STATS.normal));
+
+    updateWorld(w, 1 / 60, { moveDir: 0, fire: false });
+    expect(w.player.aim as number).toBeCloseTo(-Math.PI / 2);
+
+    updateWorld(w, 1 / 60, { moveDir: 2, fire: false });
+    expect(w.player.aim as number).toBeCloseTo(Math.PI / 2);
+
+    // 松开方向键后保持当前朝向
     updateWorld(w, 1 / 60, { moveDir: null, fire: false });
-    expect(w.player.aim as number).toBeLessThan(0);
-    expect(w.player.aim as number).toBeGreaterThan(-Math.PI / 2);
+    expect(w.player.aim as number).toBeCloseTo(Math.PI / 2);
   });
 });
