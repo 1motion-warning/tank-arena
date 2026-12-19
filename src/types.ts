@@ -115,4 +115,8 @@ export interface LevelData {
   map: string[];
   enemyQueue: EnemyType[];
   boss?: boolean;
+  base?: { tx: number; ty: number };
+  playerStart?: { tx: number; ty: number };
+  p2Start?: { tx: number; ty: number };
+  spawns?: Array<[number, number]>;
 }

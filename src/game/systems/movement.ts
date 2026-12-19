@@ -1,6 +1,6 @@
 import type { Dir, Tank } from '../../types';
 import {
-  DIRS, FIELD_H, FIELD_W, SNAP, TANK_SIZE,
+  DIRS, SNAP, TANK_SIZE,
   TILE_BASE, TILE_BRICK, TILE_STEEL, TILE_WATER, TILE,
   TILE_LAVA, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../rules';
@@ -25,7 +25,7 @@ export function blockedByTile(grid: number[][], x: number, y: number): boolean {
 }
 
 export function canPlace(grid: number[][], x: number, y: number, others: Tank[]): boolean {
-  if (x < 0 || y < 0 || x > FIELD_W - TANK_SIZE || y > FIELD_H - TANK_SIZE) return false;
+  if (x < 0 || y < 0 || x > grid[0].length * TILE - TANK_SIZE || y > grid.length * TILE - TANK_SIZE) return false;
   if (blockedByTile(grid, x, y)) return false;
   for (const o of others) {
     if (!o.alive) continue;
@@ -39,7 +39,7 @@ export function tryMove(grid: number[][], t: Tank, dir: Dir, dt: number, others:
   if (t.dir !== dir) {
     const useX = dir === 0 || dir === 2;
     const v = useX ? t.x : t.y;
-    const limit = useX ? FIELD_W - TANK_SIZE : FIELD_H - TANK_SIZE;
+    const limit = useX ? grid[0].length * TILE - TANK_SIZE : grid.length * TILE - TANK_SIZE;
     const cands = Array.from(new Set([
       Math.round(v / SNAP) * SNAP,
       Math.floor(v / SNAP) * SNAP,
@@ -55,7 +55,7 @@ export function tryMove(grid: number[][], t: Tank, dir: Dir, dt: number, others:
     if (!ok) return;
   }
   const [dx, dy] = DIRS[t.dir];
-  const nx = Math.max(0, Math.min(FIELD_W - TANK_SIZE, t.x + dx * t.speed * dt));
-  const ny = Math.max(0, Math.min(FIELD_H - TANK_SIZE, t.y + dy * t.speed * dt));
+  const nx = Math.max(0, Math.min(grid[0].length * TILE - TANK_SIZE, t.x + dx * t.speed * dt));
+  const ny = Math.max(0, Math.min(grid.length * TILE - TANK_SIZE, t.y + dy * t.speed * dt));
   if (canPlace(grid, nx, ny, others)) { t.x = nx; t.y = ny; }
 }

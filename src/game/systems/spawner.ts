@@ -1,5 +1,5 @@
 import { makeTank } from '../entities';
-import { MAX_ENEMIES_ON_SCREEN, SPAWN_POINTS, TILE, tankStats } from '../rules';
+import { MAX_ENEMIES_ON_SCREEN, TILE, tankStats } from '../rules';
 import type { World } from '../world';
 import { canPlace } from './movement';
 
@@ -12,8 +12,8 @@ export function aliveEnemyCount(world: World): number {
 export function spawnEnemy(world: World): boolean {
   const kind = world.level.enemyQueue[world.spawnIndex];
   if (!kind) return false;
-  for (let k = 0; k < SPAWN_POINTS.length; k++) {
-    const [tx, ty] = SPAWN_POINTS[(world.spawnIndex + k) % SPAWN_POINTS.length];
+  for (let k = 0; k < world.spawns.length; k++) {
+    const [tx, ty] = world.spawns[(world.spawnIndex + k) % world.spawns.length];
     const x = tx * TILE;
     const y = ty * TILE;
     const others = world.enemies.filter(e => e.alive);

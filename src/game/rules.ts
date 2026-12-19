@@ -5,6 +5,12 @@ export const COLS = 21;
 export const ROWS = 15;
 export const FIELD_W = COLS * TILE;   // 336 逻辑 → 672 屏幕
 export const FIELD_H = ROWS * TILE;   // 240 逻辑 → 480 屏幕
+export const COLS_MIN = 21;
+export const COLS_MAX = 31;
+export const ROWS_MIN = 15;
+export const ROWS_MAX = 21;
+export const VIEW_W_L = COLS * TILE;   // 336 逻辑（视口 = 672 屏幕）
+export const VIEW_H_L = ROWS * TILE;   // 240 逻辑
 export const VIEW_W = 320;
 export const VIEW_H = 240;
 

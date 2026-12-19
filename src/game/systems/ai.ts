@@ -1,6 +1,6 @@
 import type { Dir, Tank } from '../../types';
 import {
-  BASE_TILE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE, TURRET_AIM_TOL, TURRET_TURN_RATE,
+  DIRS, TILE, TURRET_AIM_TOL, TURRET_TURN_RATE,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_GRASS, TILE_STEEL, TILE_WATER,
   TILE_SWAMP, TILE_BRIDGE, TILE_LAVA, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../rules';
@@ -28,20 +28,22 @@ function passCost(t: number): number {
 }
 
 export function buildFlowField(grid: number[][], targetTx: number, targetTy: number): FlowField {
-  const dist: number[][] = Array.from({ length: ROWS }, () => Array<number>(COLS).fill(-1));
+  const rows = grid.length;
+  const cols = grid[0].length;
+  const dist: number[][] = Array.from({ length: rows }, () => Array<number>(cols).fill(-1));
 
   const sources: Array<[number, number]> = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as Array<[number, number]>)
     .map(([dx, dy]) => [targetTx + dx, targetTy + dy] as [number, number])
-    .filter(([x, y]) => x >= 0 && y >= 0 && x < COLS && y < ROWS && passCost(grid[y][x]) >= 0);
+    .filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows && passCost(grid[y][x]) >= 0);
   for (const [x, y] of sources) dist[y][x] = 0;
 
-  const visited = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
+  const visited = Array.from({ length: rows }, () => Array<boolean>(cols).fill(false));
   for (;;) {
     let bx = -1;
     let by = -1;
     let bd = Infinity;
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
         if (!visited[y][x] && dist[y][x] >= 0 && dist[y][x] < bd) {
           bd = dist[y][x];
           bx = x;
@@ -54,7 +56,7 @@ export function buildFlowField(grid: number[][], targetTx: number, targetTy: num
     for (let d = 0; d < 4; d++) {
       const nx = bx + DIRS[d][0];
       const ny = by + DIRS[d][1];
-      if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+      if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
       if (visited[ny][nx]) continue;
       const c = passCost(grid[ny][nx]);
       if (c < 0) continue;
@@ -98,7 +100,7 @@ function tileOf(t: Tank): [number, number] {
 export function getFlowField(world: World, aimBase: boolean): FlowField {
   const c = getCache(world);
   if (aimBase) {
-    if (!c.base) c.base = buildFlowField(world.grid, BASE_TILE.tx, BASE_TILE.ty);
+    if (!c.base) c.base = buildFlowField(world.grid, world.base.tx, world.base.ty);
     return c.base;
   }
   const [px, py] = tileOf(world.player);
@@ -112,15 +114,15 @@ export function getFlowField(world: World, aimBase: boolean): FlowField {
 }
 
 function distAt(f: FlowField, tx: number, ty: number): number {
-  if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return -1;
+  if (tx < 0 || ty < 0 || tx >= world.cols || ty >= world.rows) return -1;
   return f.dist[ty][tx];
 }
 
 function canStep(world: World, t: Tank, d: Dir): boolean {
   const others = world.enemies.filter(o => o !== t && o.alive);
   if (world.player.alive) others.push(world.player);
-  const nx = Math.max(0, Math.min(FIELD_W - 16, t.x + DIRS[d][0] * 6));
-  const ny = Math.max(0, Math.min(FIELD_H - 16, t.y + DIRS[d][1] * 6));
+  const nx = Math.max(0, Math.min(world.cols * TILE - 16, t.x + DIRS[d][0] * 6));
+  const ny = Math.max(0, Math.min(world.rows * TILE - 16, t.y + DIRS[d][1] * 6));
   return canPlace(world.grid, nx, ny, others);
 }
 
@@ -134,7 +136,7 @@ export function pickAim(world: World, t: Tank): boolean {
   const [px, py] = tileOf(world.player);
   const [tx, ty] = tileOf(t);
   const dPlayer = Math.abs(px - tx) + Math.abs(py - ty);
-  const dBase = Math.abs(BASE_TILE.tx - tx) + Math.abs(BASE_TILE.ty - ty);
+  const dBase = Math.abs(world.base.tx - tx) + Math.abs(world.base.ty - ty);
   if (dPlayer <= AIM_PLAYER_RADIUS) return false;
   const pPlayer = dPlayer < dBase ? 0.6 : 0.25;
   return world.rng.next() >= pPlayer;
@@ -146,7 +148,7 @@ function losTarget(world: World, e: Tank): Dir | null {
     const d = losDirTo(world, e, world.player.x, world.player.y);
     if (d !== null) return d;
   }
-  return losDirTo(world, e, BASE_TILE.tx * TILE, BASE_TILE.ty * TILE);
+  return losDirTo(world, e, world.base.tx * TILE, world.base.ty * TILE);
 }
 
 /** 沿流场梯度下降选方向；更近但被砖挡 → 面向砖墙（配合 brickAhead 持续开火）。 */
@@ -164,7 +166,7 @@ function chooseDirAim(world: World, t: Tank, aimBase: boolean): Dir {
       const d = i as Dir;
       const nx = tx + DIRS[d][0];
       const ny = ty + DIRS[d][1];
-      if (nx >= 0 && ny >= 0 && nx < COLS && ny < ROWS && world.grid[ny][nx] === TILE_BASE) return d;
+      if (nx >= 0 && ny >= 0 && nx < world.cols && ny < world.rows && world.grid[ny][nx] === TILE_BASE) return d;
     }
     return t.dir;
   }
@@ -199,7 +201,7 @@ function brickAhead(world: World, t: Tank): boolean {
   const [dx, dy] = DIRS[t.dir];
   const tx = Math.floor((t.x + 8 + dx * 10) / TILE);
   const ty = Math.floor((t.y + 8 + dy * 10) / TILE);
-  return tx >= 0 && ty >= 0 && tx < COLS && ty < ROWS && world.grid[ty][tx] === TILE_BRICK;
+  return tx >= 0 && ty >= 0 && tx < world.cols && ty < world.rows && world.grid[ty][tx] === TILE_BRICK;
 }
 
 function clearLine(world: World, cx: number, cy: number, tx: number, ty: number, dir: Dir): boolean {
@@ -210,7 +212,7 @@ function clearLine(world: World, cx: number, cy: number, tx: number, ty: number,
   for (let i = 0; i < 32; i++) {
     x += DIRS[dir][0];
     y += DIRS[dir][1];
-    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return false;
+    if (x < 0 || y < 0 || x >= world.cols || y >= world.rows) return false;
     if (x === toTx && y === toTy) return true;
     const g = world.grid[y][x];
     if (g === TILE_BRICK || g === TILE_STEEL || g === TILE_WATER || g === TILE_BASE) return false;
@@ -263,8 +265,8 @@ export function updateEnemy(world: World, e: Tank, dt: number): void {
 
 /** 炮台（T-032）：原地不动，炮塔缓慢转向玩家/基地，对准才开火 */
 function updateTurret(world: World, e: Tank, dt: number): void {
-  const tx = world.player.alive ? world.player.x + 8 : BASE_TILE.tx * TILE + 8;
-  const ty = world.player.alive ? world.player.y + 8 : BASE_TILE.ty * TILE + 8;
+  const tx = world.player.alive ? world.player.x + 8 : world.base.tx * TILE + 8;
+  const ty = world.player.alive ? world.player.y + 8 : world.base.ty * TILE + 8;
   const want = Math.atan2(ty - (e.y + 8), tx - (e.x + 8));
   e.aim = turnToward(e.aim ?? want, want, TURRET_TURN_RATE * dt);
 

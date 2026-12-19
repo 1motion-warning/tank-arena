@@ -4,7 +4,7 @@ import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
 import { makeTank } from './entities';
 import { DIR_ANGLE } from './systems/aim';
-import { DASH_SPEED_MUL, MAX_ENEMIES_ON_SCREEN, PLAYER_START, ROLES, SPAWN_INTERVAL, TILE, roleStats } from './rules';
+import { DASH_SPEED_MUL, MAX_ENEMIES_ON_SCREEN, ROLES, SPAWN_INTERVAL, TILE, VIEW_W_L, VIEW_H_L, roleStats } from './rules';
 import { tryMove } from './systems/movement';
 import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
@@ -22,6 +22,14 @@ export interface World {
   theme: ThemeId;
   crateHp: number[][];
   bushIds: number[][];
+  cols: number;
+  rows: number;
+  base: { tx: number; ty: number };
+  playerStart: { tx: number; ty: number };
+  p2Start: { tx: number; ty: number };
+  spawns: Array<[number, number]>;
+  camX: number;
+  camY: number;
   lavaCd: number;
   player: Tank;
   enemies: Tank[];
@@ -74,8 +82,16 @@ export function createWorld(
     theme: level.theme,
     crateHp: level.crateHp.map(r => r.slice()),
     bushIds: buildBushIds(level.grid),
+    cols: level.cols,
+    rows: level.rows,
+    base: level.base,
+    playerStart: level.playerStart,
+    p2Start: level.p2Start,
+    spawns: level.spawns,
+    camX: 0,
+    camY: 0,
     lavaCd: 0,
-    player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', s, { level: 1, role, aim: -Math.PI / 2 }),
+    player: makeTank(1, 'player', level.playerStart.tx * TILE, level.playerStart.ty * TILE, 'player', s, { level: 1, role, aim: -Math.PI / 2 }),
     enemies: [],
     bullets: [],
     powerups: [],
@@ -184,4 +200,15 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
   updateTerrain(world, dt);
   updateParticles(world, dt);
   world.shake *= 0.88;
+  updateCamera(world);
+}
+
+function updateCamera(world: World): void {
+  const maxX = Math.max(0, world.cols * TILE - VIEW_W_L);
+  const maxY = Math.max(0, world.rows * TILE - VIEW_H_L);
+  const p = world.player;
+  const tx = p.alive ? p.x + 8 - VIEW_W_L / 2 : world.camX;
+  const ty = p.alive ? p.y + 8 - VIEW_H_L / 2 : world.camY;
+  world.camX = Math.max(0, Math.min(maxX, tx));
+  world.camY = Math.max(0, Math.min(maxY, ty));
 }

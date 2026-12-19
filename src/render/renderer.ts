@@ -2,7 +2,7 @@ import type { EnemyType, RoleId, SkillId, Tank } from '../types';
 import type { Game } from '../game/game';
 import type { World } from '../game/world';
 import {
-  COLS, DIRS, FIELD_H, FIELD_W, ROWS, ROLES, ROLE_IDS, SKILLS, TILE, skillCd, SKILL_LV_MAX,
+  DIRS, FIELD_H, FIELD_W, ROLES, ROLE_IDS, SKILLS, TILE, skillCd, SKILL_LV_MAX,
   SHIELD_LV_MAX, DOUBLE_LV_MAX, doubleShotTime, shieldPickupTime,
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
   TILE_SWAMP, TILE_LAVA, TILE_BRIDGE, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
@@ -54,6 +54,8 @@ function roundRectPath(
 
 export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
+  private camX = 0;
+  private camY = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -552,6 +554,9 @@ export class Renderer {
     const fh = FIELD_H * S;
     const pal = THEME_PALETTE[w.theme];
 
+    this.camX = w.camX;
+    this.camY = w.camY;
+
     ctx.fillStyle = pal.field;
     ctx.fillRect(FIELD_X, FIELD_Y, fw, fh);
 
@@ -562,7 +567,10 @@ export class Renderer {
     ctx.beginPath();
     ctx.rect(FIELD_X, FIELD_Y, fw, fh);
     ctx.clip();
-    ctx.translate(FIELD_X + Math.round(sx), FIELD_Y + Math.round(sy));
+    ctx.translate(
+      FIELD_X - Math.round(w.camX * S) + Math.round(sx),
+      FIELD_Y - Math.round(w.camY * S) + Math.round(sy),
+    );
 
     this.drawWalls(ctx, w);
 
@@ -642,8 +650,8 @@ export class Renderer {
     const S = SCALE;
     const pal = THEME_PALETTE[w.theme];
 
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
+    for (let y = 0; y < w.rows; y++) {
+      for (let x = 0; x < w.cols; x++) {
         const g = w.grid[y][x];
         if (g === TILE_GRASS) continue;
         const px = x * TILE * S;
@@ -745,8 +753,8 @@ export class Renderer {
   private drawBushes(ctx: CanvasRenderingContext2D, w: World): void {
     const S = SCALE;
     ctx.fillStyle = THEME_PALETTE[w.theme].bush;
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
+    for (let y = 0; y < w.rows; y++) {
+      for (let x = 0; x < w.cols; x++) {
         if (w.grid[y][x] !== TILE_GRASS) continue;
         const px = x * TILE * S;
         const py = y * TILE * S;
@@ -1059,9 +1067,11 @@ export class Renderer {
     ctx.font = `600 ${STYLE.nameFont}px ${FONT}`;
     ctx.textAlign = 'center';
     const tw = ctx.measureText(label).width;
-    const lx = Math.max(tw / 2 + 3, Math.min(FIELD_SX - tw / 2 - 3, cx));
+    const viewX = this.camX * S;
+    const viewY = this.camY * S;
+    const lx = Math.max(viewX + tw / 2 + 3, Math.min(viewX + FIELD_SX - tw / 2 - 3, cx));
     const ly = cy - half - STYLE.nameGap;
-    if (ly - STYLE.nameFont < 2) {
+    if (ly - STYLE.nameFont < viewY + 2) {
       ctx.textBaseline = 'top';
       ctx.fillText(label, lx, cy + half + 4);
     } else {

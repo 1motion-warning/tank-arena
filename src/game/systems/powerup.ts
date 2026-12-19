@@ -1,7 +1,7 @@
 import type { Powerup, PowerupType, Tank } from '../../types';
 import type { World } from '../world';
 import {
-  COLS, FIELD_H, FIELD_W, GRENADE_DMG, ROWS, TILE, doubleShotTime, shieldPickupTime,
+  GRENADE_DMG, TILE, doubleShotTime, shieldPickupTime,
   TILE_BRIDGE, TILE_EMPTY, TILE_GRASS, TILE_SWAMP,
 } from '../rules';
 import { rectOverlap, tankHitbox } from './collision';
@@ -49,26 +49,26 @@ function hurtEnemy(world: World, e: Tank, dmg: number): void {
 function canStand(world: World, x: number, y: number): boolean {
   const tx = Math.floor((x + 8) / TILE);
   const ty = Math.floor((y + 8) / TILE);
-  if (ty < 0 || ty >= ROWS || tx < 0 || tx >= COLS) return false;
+  if (ty < 0 || ty >= world.rows || tx < 0 || tx >= world.cols) return false;
   const g = world.grid[ty][tx];
   return g === TILE_EMPTY || g === TILE_GRASS || g === TILE_SWAMP || g === TILE_BRIDGE;
 }
 
 function landingSpot(world: World, cx: number, cy: number): { x: number; y: number } {
-  const tx0 = Math.max(0, Math.min(COLS - 1, Math.floor(cx / TILE)));
-  const ty0 = Math.max(0, Math.min(ROWS - 1, Math.floor(cy / TILE)));
+  const tx0 = Math.max(0, Math.min(world.cols - 1, Math.floor(cx / TILE)));
+  const ty0 = Math.max(0, Math.min(world.rows - 1, Math.floor(cy / TILE)));
   for (let r = 0; r <= 4; r++) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
         const nx = tx0 + dx;
         const ny = ty0 + dy;
-        if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) continue;
+        if (nx < 0 || ny < 0 || nx >= world.cols || ny >= world.rows) continue;
         if (canStand(world, nx * TILE, ny * TILE)) return { x: nx * TILE, y: ny * TILE };
       }
     }
   }
-  return { x: Math.max(0, Math.min(FIELD_W - 16, cx - 8)), y: Math.max(0, Math.min(FIELD_H - 16, cy - 8)) };
+  return { x: Math.max(0, Math.min(world.cols * TILE - 16, cx - 8)), y: Math.max(0, Math.min(world.rows * TILE - 16, cy - 8)) };
 }
 
 function needsHeal(world: World): boolean {

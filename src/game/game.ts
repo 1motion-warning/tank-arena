@@ -8,7 +8,7 @@ import { updateParticles } from './systems/fx';
 import { canPlace } from './systems/movement';
 import { killTank } from './systems/combat';
 import {
-  ENEMY_STATS, PLAYER_LIVES, PLAYER_START, P2_START, RESPAWN_SHIELD, STAGE_MAX_ENEMIES,
+  ENEMY_STATS, PLAYER_LIVES, RESPAWN_SHIELD, STAGE_MAX_ENEMIES,
   STAGE_SPAWN_BASE, STAGE_SPAWN_STEP, TILE, ROLE_IDS, playerLevel, roleStats,
   MEDAL_PER_KILL, MEDAL_RUN_CAP, SCRAP_PER_KILL, SCRAP_CLEAR_BONUS,
   DAILY_FIRST_BONUS, ENDLESS_5_ROUND_BONUS, MAX_TANK_LEVEL, scrapNeed,
@@ -190,8 +190,8 @@ export class Game {
   private respawnP2(w: World): void {
     const q = w.player2;
     if (!q) return;
-    const x = P2_START.tx * TILE;
-    const y = P2_START.ty * TILE;
+    const x = w.p2Start.tx * TILE;
+    const y = w.p2Start.ty * TILE;
     if (!canPlace(w.grid, x, y, w.enemies)) { this.p2RespawnTimer = 0.25; return; }
     q.x = x; q.y = y; q.dir = 0; q.alive = true; q.shield = RESPAWN_SHIELD; q.cd = 0; q.hp = q.maxHp;
   }
@@ -350,7 +350,7 @@ export class Game {
 
     if (this.coop) {
       const s2 = roleStats(this.role, this.runLevel);
-      world.player2 = makeTank(world.nextId++, 'player', P2_START.tx * TILE, P2_START.ty * TILE, 'player', s2, { level: this.runLevel, role: this.role, aim: -Math.PI / 2 });
+      world.player2 = makeTank(world.nextId++, 'player', world.p2Start.tx * TILE, world.p2Start.ty * TILE, 'player', s2, { level: this.runLevel, role: this.role, aim: -Math.PI / 2 });
       world.player2.hp = world.player2.maxHp;
     }
   }
@@ -466,8 +466,8 @@ export class Game {
     if (this.respawnTimer > 0) return;
 
     const p = w.player;
-    const x = PLAYER_START.tx * TILE;
-    const y = PLAYER_START.ty * TILE;
+    const x = w.playerStart.tx * TILE;
+    const y = w.playerStart.ty * TILE;
 
     if (canPlace(w.grid, x, y, w.enemies)) {
       p.x = x;

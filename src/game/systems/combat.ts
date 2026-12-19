@@ -1,6 +1,6 @@
 import type { Bullet, Dir, Tank } from '../../types';
 import {
-  BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
+  BULLET_SIZE, DIRS, TILE,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL, TILE_CRATE, TILE_ROCK, sniperPierceMul,
 } from '../rules';
 import type { World } from '../world';
@@ -73,7 +73,7 @@ export function updateBullets(world: World, dt: number): void {
       if (!b.alive) break;
       b.x += (sx * dist) / steps;
       b.y += (sy * dist) / steps;
-      if (b.x < 0 || b.y < 0 || b.x > FIELD_W - BULLET_SIZE || b.y > FIELD_H - BULLET_SIZE) {
+      if (b.x < 0 || b.y < 0 || b.x > world.cols * TILE - BULLET_SIZE || b.y > world.rows * TILE - BULLET_SIZE) {
         b.alive = false;
         break;
       }
@@ -89,7 +89,7 @@ export function hitTile(world: World, b: Bullet): boolean {
   const cy = b.y + BULLET_SIZE / 2;
   const tx = Math.floor(cx / TILE);
   const ty = Math.floor(cy / TILE);
-  if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return false;
+  if (tx < 0 || ty < 0 || tx >= world.cols || ty >= world.rows) return false;
   const g = world.grid[ty][tx];
 
   if (g === TILE_BRICK) {
