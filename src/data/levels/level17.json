@@ -1,0 +1,21 @@
+{
+  "id": "level17", "name": "VOLCANO 01", "theme": "volcano",
+  "map": [
+    ".....................",
+    ".BB.BB.BB.BB.BB.BB...",
+    ".B.................B.",
+    "....LLL.....LLL......",
+    "....LLL.....LLL......",
+    ".....................",
+    "..RR.....RR.....RR...",
+    ".....................",
+    ".SS..SS..SS..SS..SS..",
+    ".....................",
+    "...CC.....CC.....CC..",
+    ".....................",
+    ".B..B..B..B..B..B..B.",
+    ".........BBB.........",
+    ".........B#B........."
+  ],
+  "enemyQueue": ["normal","fast","heavy","turret","sniper","bomber","normal","fast","heavy","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","normal","heavy","fast","turret","sniper","bomber","heavy","fast","turret","sniper","bomber"]
+}

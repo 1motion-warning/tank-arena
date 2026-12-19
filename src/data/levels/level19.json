@@ -1,0 +1,21 @@
+{
+  "id": "level19", "name": "VOLCANO 03", "theme": "volcano",
+  "map": [
+    ".....................",
+    ".SS..SS..SS..SS..SS..",
+    ".B.................B.",
+    "..LL..LL..LL..LL..LL.",
+    ".....................",
+    ".RR..RR..RR..RR..RR..",
+    ".....................",
+    "..CC..CC..CC..CC..CC.",
+    ".....................",
+    ".BB..BB..BB..BB..BB..",
+    ".....................",
+    "..LL....LL....LL.....",
+    ".B..B..B..B..B..B..B.",
+    ".........BBB.........",
+    ".........B#B........."
+  ],
+  "enemyQueue": ["normal","fast","heavy","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","normal","heavy","fast","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","heavy","fast","turret"]
+}

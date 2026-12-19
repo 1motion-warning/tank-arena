@@ -1,23 +1,21 @@
 {
-  "id": "level06",
-  "name": "第六关 · 钢铁堡垒改",
-  "theme": "volcano",
+  "id": "level06", "name": "SWAMP 02", "theme": "swamp",
   "map": [
     ".....................",
-    ".BBB.BBB.BBB.BBB.BBB.",
+    ".BB..BB..BB..BB..BB..",
     ".B.................B.",
-    ".B..RR..RR..RR..RR.B.",
-    ".B.................B.",
-    ".B..LL..LL..LL..LL.B.",
+    "..MM....MM....MM.....",
+    "..MM....MM....MM.....",
+    "....WW..==..WW.......",
     ".....................",
-    "..CC..CC..CC..CC..CC.",
+    "...GG...GG...GG...GG.",
+    "...GG...GG...GG...GG.",
+    "..R......R......R....",
     ".....................",
-    ".GG..GG..GG..GG..GG..",
-    ".....................",
-    ".....................",
-    ".....................",
+    ".B..B..B..B..B..B..B.",
+    "..BB..BB..BB..BB..BB.",
     ".........BBB.........",
     ".........B#B........."
   ],
-  "enemyQueue": ["heavy", "fast", "heavy", "fast", "normal", "heavy", "fast", "heavy", "fast", "heavy", "normal", "fast", "heavy", "fast", "heavy", "fast", "turret", "sniper", "bomber", "bomber"]
+  "enemyQueue": ["normal","sniper","fast","heavy","normal","sniper","fast","heavy","normal","turret","fast","sniper","normal","heavy","fast","sniper","heavy"]
 }

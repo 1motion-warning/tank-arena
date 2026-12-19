@@ -1,7 +1,7 @@
 /** 最高分持久化：localStorage 读写，node / 隐私模式下安全降级。 */
 import type { Game } from '../game/game';
 import type { GameMode, MetaSave, RoleId } from '../types';
-import { SKILL_LV_MAX, SKILL_UPGRADE_COST, DOUBLE_LV_MAX, DOUBLE_UPGRADE_COST, SHIELD_LV_MAX, SHIELD_UPGRADE_COST } from '../game/rules';
+import { SKILL_LV_MAX, SKILL_UPGRADE_COST, DOUBLE_LV_MAX, DOUBLE_UPGRADE_COST, SHIELD_LV_MAX, SHIELD_UPGRADE_COST, CAMPAIGN_LEVELS } from '../game/rules';
 
 export const BEST_STORAGE_KEY = 'tank-arena.best.v1';
 
@@ -136,7 +136,7 @@ export function saveMeta(m: MetaSave): void {
 
 export function markCleared(m: MetaSave, level: number): void {
   if (!m.cleared.includes(level)) m.cleared.push(level);
-  if (level + 1 > m.unlocked) m.unlocked = Math.min(5, level + 1);
+  if (level + 1 > m.unlocked) m.unlocked = Math.min(CAMPAIGN_LEVELS - 1, level + 1);
 }
 
 export function submitScore(m: MetaSave, score: number, _mode: GameMode, _level: number): void {

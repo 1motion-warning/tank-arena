@@ -1,0 +1,21 @@
+{
+  "id": "level16", "name": "RUINS BOSS", "theme": "ruins", "boss": true,
+  "map": [
+    ".....................",
+    ".BB..BB..BB..BB..BB..",
+    ".B.................B.",
+    "..CC.............CC..",
+    "....RR.......RR......",
+    ".....................",
+    ".....................",
+    "..WW.............WW..",
+    ".....................",
+    ".....................",
+    "....RR.......RR......",
+    "..CC.............CC..",
+    ".....................",
+    ".........BBB.........",
+    ".........B#B........."
+  ],
+  "enemyQueue": ["heavy","fast","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","heavy","turret","sniper","bomber","fast","heavy","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","heavy","turret","sniper"]
+}

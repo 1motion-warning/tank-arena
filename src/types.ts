@@ -114,4 +114,5 @@ export interface LevelData {
   theme?: ThemeId;
   map: string[];
   enemyQueue: EnemyType[];
+  boss?: boolean;
 }

@@ -1,0 +1,21 @@
+{
+  "id": "level15", "name": "RUINS 03", "theme": "ruins",
+  "map": [
+    ".....................",
+    ".SS..SS..SS..SS..SS..",
+    ".B.................B.",
+    "..CC..CC..CC..CC..CC.",
+    ".....................",
+    ".RR..RR..RR..RR..RR..",
+    ".....................",
+    "..WW..WW..WW..WW..WW.",
+    ".....................",
+    ".BBBB...CCCC...BBBB..",
+    ".....................",
+    "..B..B..B..B..B..B...",
+    ".B..B..B..B..B..B..B.",
+    ".........BBB.........",
+    ".........B#B........."
+  ],
+  "enemyQueue": ["normal","fast","heavy","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","normal","heavy","fast","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","heavy","fast","turret","sniper"]
+}

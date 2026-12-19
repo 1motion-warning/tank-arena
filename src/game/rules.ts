@@ -190,6 +190,7 @@ export const SLOW_MAX_AMOUNT = 0.75;
 
 /* ================= 关卡 / 难度 ================= */
 
+export const CAMPAIGN_LEVELS = 20;
 export const MAX_ENEMIES_ON_SCREEN = 4;
 export const SPAWN_INTERVAL = 2.0;
 export const PLAYER_LIVES = 3;

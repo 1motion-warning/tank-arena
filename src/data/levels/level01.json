@@ -1,7 +1,5 @@
 {
-  "id": "level01",
-  "name": "第一关 · 热身",
-  "theme": "beach",
+  "id": "level01", "name": "BEACH 01", "theme": "beach",
   "map": [
     ".....................",
     ".BB.BB.BB.BB.BB.BB...",
@@ -19,5 +17,5 @@
     ".........BBB.........",
     ".........B#B........."
   ],
-  "enemyQueue": ["normal", "normal", "fast", "normal", "normal", "fast", "normal", "normal", "fast", "normal"]
+  "enemyQueue": ["normal","normal","fast","normal","normal","fast","normal","normal","fast","normal","fast","normal"]
 }

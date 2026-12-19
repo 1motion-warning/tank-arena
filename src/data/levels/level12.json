@@ -1,0 +1,21 @@
+{
+  "id": "level12", "name": "DESERT BOSS", "theme": "desert", "boss": true,
+  "map": [
+    ".....................",
+    ".BB..BB..BB..BB..BB..",
+    ".B.................B.",
+    "..RR.............RR..",
+    "....MM.......MM......",
+    ".....................",
+    ".....................",
+    "..RR.............RR..",
+    ".....................",
+    ".....................",
+    "....MM.......MM......",
+    "..RR.............RR..",
+    ".....................",
+    ".........BBB.........",
+    ".........B#B........."
+  ],
+  "enemyQueue": ["fast","heavy","turret","sniper","fast","heavy","turret","sniper","heavy","fast","turret","sniper","heavy","fast","turret","sniper","fast","heavy","turret","sniper","heavy","fast","turret"]
+}

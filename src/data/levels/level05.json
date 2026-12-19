@@ -1,23 +1,21 @@
 {
-  "id": "level05",
-  "name": "第五关 · 水陆交错",
-  "theme": "volcano",
+  "id": "level05", "name": "SWAMP 01", "theme": "swamp",
   "map": [
     ".....................",
-    ".BB.BB.BB.BB.BB.BB...",
+    ".BB..BB..BB..BB..BB..",
     ".B.................B.",
-    "....LLL.....LLL......",
-    "....LLL.....LLL......",
+    "......MM.....MM......",
+    "......MM.....MM......",
+    "....WWWW==xWW==WW....",
     ".....................",
-    "..RR.....RR.....RR...",
-    ".....................",
-    ".SS..SS..SS..SS..SS..",
-    ".....................",
-    "...CC.....CC.....CC..",
+    "..GG....GG....GG.....",
+    "..GG....GG....GG.....",
+    ".....R........R......",
+    ".BB...BB...BB...BB...",
     ".....................",
     ".B..B..B..B..B..B..B.",
     ".........BBB.........",
     ".........B#B........."
   ],
-  "enemyQueue": ["fast", "fast", "heavy", "normal", "fast", "heavy", "fast", "normal", "heavy", "fast", "fast", "heavy", "normal", "fast", "heavy", "turret", "sniper"]
+  "enemyQueue": ["normal","fast","heavy","normal","sniper","fast","normal","sniper","heavy","fast","normal","fast","sniper","normal","fast","heavy"]
 }

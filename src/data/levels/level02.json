@@ -1,23 +1,21 @@
 {
-  "id": "level02",
-  "name": "第二关 · 重甲登场",
-  "theme": "swamp",
+  "id": "level02", "name": "BEACH 02", "theme": "beach",
   "map": [
     ".....................",
-    ".BB..BB..BB..BB..BB..",
+    ".BB.BB.BB.BB.BB.BB...",
     ".B.................B.",
-    "......MM.....MM......",
-    "......MM.....MM......",
-    "....WWWW==xWW==WW....",
+    "....WW..........WW...",
     ".....................",
-    "..GG....GG....GG.....",
-    "..GG....GG....GG.....",
-    ".....R........R......",
     ".BB...BB...BB...BB...",
     ".....................",
-    ".B..B..B..B..B..B..B.",
+    "..SS.............SS..",
+    ".....................",
+    ".BB..BB..BB..BB..BB..",
+    ".....................",
+    "..B..B..B..B..B..B...",
+    ".....................",
     ".........BBB.........",
     ".........B#B........."
   ],
-  "enemyQueue": ["normal", "fast", "normal", "heavy", "normal", "fast", "normal", "normal", "heavy", "fast", "normal", "normal"]
+  "enemyQueue": ["normal","fast","normal","fast","heavy","normal","fast","normal","normal","fast","heavy","normal","fast"]
 }

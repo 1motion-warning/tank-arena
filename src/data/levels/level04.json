@@ -1,23 +1,21 @@
 {
-  "id": "level04",
-  "name": "第四关 · 迷宫走廊",
-  "theme": "ruins",
+  "id": "level04", "name": "BEACH BOSS", "theme": "beach", "boss": true,
   "map": [
     ".....................",
-    ".CC..CC..CC..CC..CC..",
-    ".....................",
-    ".BBBB.....RR.....BBBB",
-    ".....................",
-    "...W==WW....W==WW....",
+    ".BB..BB..BB..BB..BB..",
+    ".B.................B.",
+    "..WW.............WW..",
     ".....................",
     ".....................",
-    ".RR....CCCC....RR....",
     ".....................",
-    ".B..B..B..B..B..B..B.",
     ".....................",
-    "..BB..BB..BB..BB..BB.",
+    ".....................",
+    ".....................",
+    ".....................",
+    "..WW.............WW..",
+    ".....................",
     ".........BBB.........",
     ".........B#B........."
   ],
-  "enemyQueue": ["fast", "normal", "fast", "heavy", "normal", "fast", "normal", "heavy", "fast", "normal", "fast", "heavy"]
+  "enemyQueue": ["fast","fast","heavy","normal","fast","heavy","fast","normal","heavy","fast","fast","heavy","normal","fast","heavy"]
 }

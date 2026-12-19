@@ -1,0 +1,21 @@
+{
+  "id": "level20", "name": "VOLCANO BOSS", "theme": "volcano", "boss": true,
+  "map": [
+    ".....................",
+    ".BB..BB..BB..BB..BB..",
+    ".B.................B.",
+    "..LL.............LL..",
+    "....RR.......RR......",
+    ".....................",
+    ".....................",
+    "..LL.............LL..",
+    ".....................",
+    ".....................",
+    "....RR.......RR......",
+    "..LL.............LL..",
+    ".....................",
+    ".........BBB.........",
+    ".........B#B........."
+  ],
+  "enemyQueue": ["fast","heavy","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","fast","heavy","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","heavy","fast","turret","sniper","bomber","heavy"]
+}

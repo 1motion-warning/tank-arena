@@ -20,8 +20,25 @@ import level03 from '../data/levels/level03.json';
 import level04 from '../data/levels/level04.json';
 import level05 from '../data/levels/level05.json';
 import level06 from '../data/levels/level06.json';
+import level07 from '../data/levels/level07.json';
+import level08 from '../data/levels/level08.json';
+import level09 from '../data/levels/level09.json';
+import level10 from '../data/levels/level10.json';
+import level11 from '../data/levels/level11.json';
+import level12 from '../data/levels/level12.json';
+import level13 from '../data/levels/level13.json';
+import level14 from '../data/levels/level14.json';
+import level15 from '../data/levels/level15.json';
+import level16 from '../data/levels/level16.json';
+import level17 from '../data/levels/level17.json';
+import level18 from '../data/levels/level18.json';
+import level19 from '../data/levels/level19.json';
+import level20 from '../data/levels/level20.json';
 
-const LEVEL_FILES = [level01, level02, level03, level04, level05, level06] as unknown as LevelData[];
+const LEVEL_FILES = [
+  level01, level02, level03, level04, level05, level06, level07, level08, level09, level10,
+  level11, level12, level13, level14, level15, level16, level17, level18, level19, level20,
+] as unknown as LevelData[];
 
 const RESPAWN_DELAY = 0.8;
 const RESPAWN_RETRY = 0.25;
@@ -108,11 +125,11 @@ export class Game {
       const n = this.menuItems().length;
       this.menuIndex = (this.menuIndex + dy + n) % n;
     } else if (this.phase === 'levelSelect') {
-      let col = this.levelCursor % 3;
-      let row = Math.floor(this.levelCursor / 3);
-      col = Math.max(0, Math.min(2, col + dx));
-      row = Math.max(0, Math.min(1, row + dy));
-      this.levelCursor = row * 3 + col;
+      let col = this.levelCursor % 4;
+      let row = Math.floor(this.levelCursor / 4);
+      col = Math.max(0, Math.min(3, col + dx));
+      row = Math.max(0, Math.min(4, row + dy));
+      this.levelCursor = row * 4 + col;
     } else if (this.phase === 'upgrade') {
       const n = ROLE_IDS.length + 2;
       this.upgradeCursor = (this.upgradeCursor + dy + n) % n;
@@ -143,7 +160,7 @@ export class Game {
   openLevelSelect(): void {
     if (this.phase !== 'menu') return;
     this.phase = 'levelSelect';
-    this.levelCursor = Math.max(0, Math.min(5, this.meta.lastLevel));
+    this.levelCursor = Math.max(0, Math.min(19, this.meta.lastLevel));
   }
 
   selectLevel(): void {

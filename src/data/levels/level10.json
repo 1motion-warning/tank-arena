@@ -1,0 +1,21 @@
+{
+  "id": "level10", "name": "DESERT 02", "theme": "desert",
+  "map": [
+    ".....................",
+    ".BB..BB..BB..BB..BB..",
+    ".B.................B.",
+    "..RR..RR..RR..RR..RR.",
+    ".....................",
+    "....MM.....MM.....MM.",
+    ".....................",
+    ".CC..CC..CC..CC..CC..",
+    ".....................",
+    "..RR.....RR.....RR...",
+    ".....................",
+    ".BB...BB...BB...BB...",
+    ".....................",
+    ".........BBB.........",
+    ".........B#B........."
+  ],
+  "enemyQueue": ["normal","fast","heavy","turret","sniper","fast","heavy","turret","sniper","normal","fast","turret","heavy","sniper","normal","turret","fast","heavy","sniper","turret","heavy"]
+}

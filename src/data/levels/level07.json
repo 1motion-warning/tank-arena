@@ -1,0 +1,21 @@
+{
+  "id": "level07", "name": "SWAMP 03", "theme": "swamp",
+  "map": [
+    ".....................",
+    ".SS..SS..SS..SS..SS..",
+    ".B.................B.",
+    "....MM....MM....MM...",
+    ".....................",
+    "..WWWW==WWWW==WWWW...",
+    ".....................",
+    ".GG..GG..GG..GG..GG..",
+    ".....................",
+    "..RR.....RR.....RR...",
+    ".....................",
+    ".BB..BB..BB..BB..BB..",
+    ".....................",
+    ".........BBB.........",
+    ".........B#B........."
+  ],
+  "enemyQueue": ["fast","heavy","normal","sniper","turret","fast","heavy","normal","sniper","fast","heavy","turret","normal","fast","sniper","heavy","fast","normal"]
+}

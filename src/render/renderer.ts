@@ -232,16 +232,18 @@ export class Renderer {
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `700 26px ${FONT}`;
-    ctx.fillText('STAGE SELECT', VIEW_W / 2, 52);
+    ctx.font = `700 24px ${FONT}`;
+    ctx.fillText('STAGE SELECT', VIEW_W / 2, 44);
 
     ctx.fillStyle = INK_SOFT;
-    ctx.font = `500 10px ${FONT}`;
-    ctx.fillText('← → ↑ ↓  MOVE      ENTER  PLAY      ESC  BACK', VIEW_W / 2, 82);
+    ctx.font = `500 9px ${FONT}`;
+    ctx.fillText('← → ↑ ↓  MOVE      ENTER  PLAY      ESC  BACK', VIEW_W / 2, 70);
+
+    const CH_NAMES = ['BEACH', 'SWAMP', 'DESERT', 'RUINS', 'VOLCANO'];
 
     for (let i = 0; i < game.stageCount; i++) {
-      const col = i % 3;
-      const row = Math.floor(i / 3);
+      const col = i % 4;
+      const row = Math.floor(i / 4);
       const x = LEVEL_CARD.x0 + col * (LEVEL_CARD.w + LEVEL_CARD.gap);
       const y = LEVEL_CARD.y0 + row * (LEVEL_CARD.h + LEVEL_CARD.rowGap);
       const selected = i === game.levelCursor;
@@ -257,33 +259,41 @@ export class Renderer {
       ctx.fillStyle = locked ? INK_SOFT : INK;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.font = `700 18px ${FONT}`;
-      ctx.fillText(`STAGE ${String(i + 1).padStart(2, '0')}`, x + 14, y + 14);
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillText(`STAGE ${String(i + 1).padStart(2, '0')}`, x + 10, y + 8);
 
       ctx.fillStyle = INK_SOFT;
-      ctx.font = `500 9px ${FONT}`;
-      ctx.fillText(THEME_NAMES[game.levelTheme(i)], x + 14, y + 42);
+      ctx.font = `500 8px ${FONT}`;
+      ctx.fillText(THEME_NAMES[game.levelTheme(i)], x + 10, y + 26);
 
       if (locked) {
         const lx = x + LEVEL_CARD.w / 2;
-        const ly = y + 96;
+        const ly = y + 62;
         ctx.strokeStyle = INK_SOFT;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(lx, ly - 10, 10, Math.PI, 0);
+        ctx.arc(lx, ly - 7, 7, Math.PI, 0);
         ctx.stroke();
         ctx.fillStyle = INK_SOFT;
-        ctx.fillRect(lx - 14, ly - 10, 28, 22);
-        ctx.fillStyle = PAPER;
-        ctx.beginPath();
-        ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(lx - 10, ly - 7, 20, 15);
       } else if (cleared) {
         ctx.fillStyle = TANK_COLORS.player;
-        ctx.font = `700 12px ${FONT}`;
+        ctx.font = `700 9px ${FONT}`;
         ctx.textAlign = 'center';
-        ctx.fillText('CLEARED', x + LEVEL_CARD.w / 2, y + LEVEL_CARD.h - 32);
+        ctx.fillText('CLEARED', x + LEVEL_CARD.w / 2, y + LEVEL_CARD.h - 18);
       }
+    }
+
+    for (let r = 0; r < 5; r++) {
+      const y = LEVEL_CARD.y0 + r * (LEVEL_CARD.h + LEVEL_CARD.rowGap);
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillText(`CH ${r + 1}`, LEVEL_CARD.x0 - 16, y + 26);
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = `500 8px ${FONT}`;
+      ctx.fillText(CH_NAMES[r], LEVEL_CARD.x0 - 16, y + 46);
     }
 
     const btns: Array<[string, { x: number; y: number; w: number; h: number }]> = [

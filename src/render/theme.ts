@@ -75,10 +75,10 @@ export const ROLE_CARD = { x0: 194, y0: 104, w: 180, h: 184, gap: 16, rowGap: 14
 /** 菜单页“角色”行命中区（触屏点击打开角色选择） */
 export const MENU_ITEM = { x: 330, y0: 224, w: 300, h: 38, gap: 6 } as const;
 export const MENU_ROLE_BTN = { x: 270, y: 498, w: 420, h: 30 } as const;
-export const LEVEL_CARD = { x0: 194, y0: 150, w: 180, h: 140, gap: 16, rowGap: 20 } as const;
+export const LEVEL_CARD = { x0: 126, y0: 104, w: 168, h: 80, gap: 12, rowGap: 10 } as const;
 export const LEVEL_EXTRA_BTN = {
-  endless: { x: 300, y: 520, w: 160, h: 40 },
-  daily: { x: 500, y: 520, w: 160, h: 40 },
+  endless: { x: 300, y: 572, w: 160, h: 40 },
+  daily: { x: 500, y: 572, w: 160, h: 40 },
 } as const;
 
 export function menuItemAt(x: number, y: number): number {
@@ -90,9 +90,9 @@ export function menuItemAt(x: number, y: number): number {
 }
 
 export function levelCardAt(x: number, y: number): number {
-  for (let i = 0; i < 6; i++) {
-    const col = i % 3;
-    const row = Math.floor(i / 3);
+  for (let i = 0; i < 20; i++) {
+    const col = i % 4;
+    const row = Math.floor(i / 4);
     const cx = LEVEL_CARD.x0 + col * (LEVEL_CARD.w + LEVEL_CARD.gap);
     const cy = LEVEL_CARD.y0 + row * (LEVEL_CARD.h + LEVEL_CARD.rowGap);
     if (x >= cx && x < cx + LEVEL_CARD.w && y >= cy && y < cy + LEVEL_CARD.h) return i;
