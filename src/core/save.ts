@@ -1,6 +1,7 @@
 /** 最高分持久化：localStorage 读写，node / 隐私模式下安全降级。 */
 import type { Game } from '../game/game';
 import type { GameMode, MetaSave, RoleId } from '../types';
+import { SKILL_LV_MAX, SKILL_UPGRADE_COST } from '../game/rules';
 
 export const BEST_STORAGE_KEY = 'tank-arena.best.v1';
 
@@ -75,6 +76,9 @@ export function freshMeta(): MetaSave {
     unlocked: 0,
     cleared: [],
     board: { today: { date: todayKey(), scores: [] }, allTime: [] },
+    medal: 0,
+    skillLv: { gale: 1, bastion: 1, eye: 1, zeus: 1, sapper: 1, froze: 1 },
+    dailyDone: '',
   };
 }
 
@@ -97,6 +101,14 @@ export function loadMeta(): MetaSave {
     if (typeof p.lastLevel === 'number') m.lastLevel = Math.max(0, Math.floor(p.lastLevel));
     if (typeof p.unlocked === 'number') m.unlocked = Math.max(0, Math.floor(p.unlocked));
     if (Array.isArray(p.cleared)) m.cleared = p.cleared.filter(n => typeof n === 'number');
+    if (typeof p.medal === 'number') m.medal = Math.max(0, Math.floor(p.medal));
+    if (p.skillLv) {
+      for (const k of Object.keys(m.skillLv) as RoleId[]) {
+        const v = (p.skillLv as Record<string, number>)[k];
+        if (typeof v === 'number') m.skillLv[k] = Math.max(1, Math.min(SKILL_LV_MAX, Math.floor(v)));
+      }
+    }
+    if (typeof p.dailyDone === 'string') m.dailyDone = p.dailyDone;
     if (p.board) {
       if (Array.isArray(p.board.allTime)) {
         m.board.allTime = p.board.allTime.filter(n => typeof n === 'number').sort((a, b) => b - a).slice(0, TOP_N);
@@ -136,4 +148,25 @@ export function submitScore(m: MetaSave, score: number, _mode: GameMode, _level:
     m.board.allTime.sort((a, b) => b - a);
     m.board.allTime = m.board.allTime.slice(0, TOP_N);
   }
+}
+
+export function getSkillLv(m: MetaSave, role: RoleId): number {
+  return Math.max(1, Math.min(SKILL_LV_MAX, m.skillLv[role] ?? 1));
+}
+
+/** 升下一级的花费；已满级返回 0 */
+export function skillUpgradeCost(m: MetaSave, role: RoleId): number {
+  const lv = getSkillLv(m, role);
+  if (lv >= SKILL_LV_MAX) return 0;
+  return SKILL_UPGRADE_COST[lv - 1];
+}
+
+export function tryUpgradeSkill(m: MetaSave, role: RoleId): boolean {
+  const lv = getSkillLv(m, role);
+  if (lv >= SKILL_LV_MAX) return false;
+  const cost = SKILL_UPGRADE_COST[lv - 1];
+  if (m.medal < cost) return false;
+  m.medal -= cost;
+  m.skillLv[role] = lv + 1;
+  return true;
 }

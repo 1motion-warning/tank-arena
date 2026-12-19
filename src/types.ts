@@ -4,10 +4,10 @@ export type EnemyType = 'normal' | 'fast' | 'heavy' | 'turret' | 'sniper' | 'bom
 export type PowerupType = 'shield' | 'doubleShot' | 'grenade';
 export type SkillId = 'dash' | 'shield' | 'pierce' | 'artillery' | 'mine' | 'slow';
 export type RoleId = 'gale' | 'bastion' | 'eye' | 'zeus' | 'sapper' | 'froze';
-export type Phase = 'menu' | 'roleSelect' | 'levelSelect' | 'board' | 'about' | 'playing' | 'paused' | 'levelClear' | 'gameOver';
+export type Phase = 'menu' | 'roleSelect' | 'levelSelect' | 'upgrade' | 'board' | 'about' | 'playing' | 'paused' | 'levelClear' | 'gameOver';
 export type GameMode = 'campaign' | 'endless' | 'daily';
 export type ThemeId = 'beach' | 'swamp' | 'volcano' | 'desert' | 'ruins';
-export type MenuItemId = 'continue' | 'solo' | 'coop' | 'board' | 'about';
+export type MenuItemId = 'continue' | 'solo' | 'upgrade' | 'coop' | 'board' | 'about';
 
 export interface MetaSave {
   version: 3;
@@ -19,6 +19,9 @@ export interface MetaSave {
   unlocked: number;
   cleared: number[];
   board: { today: { date: string; scores: number[] }; allTime: number[] };
+  medal: number;
+  skillLv: Record<RoleId, number>;
+  dailyDone: string;
 }
 
 export interface Mine {

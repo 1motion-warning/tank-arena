@@ -1,6 +1,6 @@
-import type { EnemyType, GameEvents, GameMode, Intent, LevelData, MetaSave, Phase, RoleId, ThemeId } from '../types';
+import type { EnemyType, GameEvents, GameMode, Intent, LevelData, MetaSave, Phase, RoleId, Tank, ThemeId } from '../types';
 import { EventBus } from '../core/eventbus';
-import { loadMeta, saveMeta, todayKey } from '../core/save';
+import { loadMeta, saveMeta, todayKey, getSkillLv, tryUpgradeSkill } from '../core/save';
 import { parseLevel } from './level';
 import { createWorld, updateWorld, type World } from './world';
 import { updateParticles } from './systems/fx';
@@ -9,6 +9,8 @@ import { killTank } from './systems/combat';
 import {
   ENEMY_STATS, PLAYER_LIVES, PLAYER_START, RESPAWN_SHIELD, STAGE_MAX_ENEMIES,
   STAGE_SPAWN_BASE, STAGE_SPAWN_STEP, TILE, ROLE_IDS, playerLevel, roleStats,
+  MEDAL_PER_KILL, MEDAL_RUN_CAP, SCRAP_PER_KILL, SCRAP_CLEAR_BONUS,
+  DAILY_FIRST_BONUS, ENDLESS_5_ROUND_BONUS, MAX_TANK_LEVEL, scrapNeed,
 } from './rules';
 import level01 from '../data/levels/level01.json';
 import level02 from '../data/levels/level02.json';
@@ -40,6 +42,11 @@ export class Game {
   roleCursor = 0;
   menuIndex = 0;
   levelCursor = 0;
+  upgradeCursor = 0;
+  scrap = 0;
+  medalsRaw = 0;
+  runLevel = 1;
+  lastMedalGain = 0;
   meta: MetaSave;
   levelIndex = 0;
   score = 0;
@@ -61,7 +68,9 @@ export class Game {
         this.kills[kind] = (this.kills[kind] ?? 0) + 1;
         this.score += ENEMY_STATS[kind]?.score ?? 0;
         if (this.score > this.best) this.best = this.score;
-        this.applyPlayerLevel();
+        this.scrap += SCRAP_PER_KILL[kind] ?? 0;
+        this.medalsRaw += MEDAL_PER_KILL[kind] ?? 0;
+        this.spendScrap();
       }
     });
   }
@@ -76,11 +85,12 @@ export class Game {
   }
 
   /* ============ 菜单（T-036） ============ */
-  menuItems(): Array<{ id: 'continue' | 'solo' | 'coop' | 'board' | 'about'; label: string; enabled: boolean }> {
+  menuItems(): Array<{ id: 'continue' | 'solo' | 'upgrade' | 'coop' | 'board' | 'about'; label: string; enabled: boolean }> {
     const last = this.meta.lastLevel + 1;
     return [
       { id: 'continue', label: this.meta.started ? `CONTINUE  ·  STAGE ${String(last).padStart(2, '0')}` : 'CONTINUE  ·  NO SAVE', enabled: this.meta.started },
       { id: 'solo', label: 'SOLO  ·  STAGE SELECT', enabled: true },
+      { id: 'upgrade', label: 'UPGRADE  ·  SKILLS', enabled: true },
       { id: 'coop', label: 'COOP  ·  SOON', enabled: false },
       { id: 'board', label: 'LEADERBOARD', enabled: true },
       { id: 'about', label: 'ABOUT', enabled: true },
@@ -97,13 +107,17 @@ export class Game {
       col = Math.max(0, Math.min(2, col + dx));
       row = Math.max(0, Math.min(1, row + dy));
       this.levelCursor = row * 3 + col;
+    } else if (this.phase === 'upgrade') {
+      const n = ROLE_IDS.length;
+      this.upgradeCursor = (this.upgradeCursor + dy + n) % n;
     } else if (this.phase === 'roleSelect') {
       this.moveRoleCursor(dx + dy);
     }
   }
 
   back(): void {
-    if (this.phase === 'roleSelect' || this.phase === 'levelSelect' || this.phase === 'board' || this.phase === 'about') {
+    if (this.phase === 'roleSelect' || this.phase === 'levelSelect' || this.phase === 'upgrade'
+        || this.phase === 'board' || this.phase === 'about') {
       this.phase = 'menu';
     }
   }
@@ -114,6 +128,7 @@ export class Game {
     if (!item || !item.enabled) return;
     if (item.id === 'continue') this.continueLast();
     else if (item.id === 'solo') this.openLevelSelect();
+    else if (item.id === 'upgrade') this.openUpgrade();
     else if (item.id === 'board') this.phase = 'board';
     else if (item.id === 'about') this.phase = 'about';
   }
@@ -138,6 +153,46 @@ export class Game {
     const key = todayKey();
     this.configure({ mode: 'daily', seed: Number(key) || 1, dailyKey: key });
     this.startLevel(0, 'daily');
+  }
+
+  openUpgrade(): void {
+    if (this.phase === 'menu') {
+      this.upgradeCursor = 0;
+      this.phase = 'upgrade';
+    }
+  }
+
+  upgradeSelected(): void {
+    if (this.phase !== 'upgrade') return;
+    const id = ROLE_IDS[this.upgradeCursor];
+    if (tryUpgradeSkill(this.meta, id)) saveMeta(this.meta);
+  }
+
+  /** 局内货币：击杀 / 过关调用（对外暴露便于测试） */
+  addScrap(n: number): void {
+    this.scrap += n;
+    this.spendScrap();
+  }
+
+  private spendScrap(): void {
+    const w = this.world;
+    while (this.runLevel < MAX_TANK_LEVEL && this.scrap >= scrapNeed(this.runLevel)) {
+      this.scrap -= scrapNeed(this.runLevel);
+      this.runLevel++;
+      if (w && w.player.alive) this.applyRunLevel(w.player);
+    }
+  }
+
+  private applyRunLevel(p: Tank): void {
+    const s = roleStats(this.role, this.runLevel);
+    const gain = s.maxHp - p.maxHp;
+    p.level = this.runLevel;
+    p.maxHp = s.maxHp;
+    p.dmg = s.dmg;
+    p.speed = s.speed;
+    p.fireRate = s.fireRate;
+    p.bulletSpeed = s.bulletSpeed;
+    p.hp = Math.min(p.maxHp, p.hp + Math.max(0, gain));
   }
 
   /* ============ 角色选择窗（T-031） ============ */
@@ -171,6 +226,10 @@ export class Game {
     this.won = false;
     this.time = 0;
     this.kills = { ...ZERO_KILLS };
+    this.scrap = 0;
+    this.medalsRaw = 0;
+    this.runLevel = 1;
+    this.lastMedalGain = 0;
     this.respawnTimer = 0;
     this.respawnWait = 0;
     this.loadLevel(0);
@@ -225,8 +284,9 @@ export class Game {
     this.respawnTimer = 0;
     this.respawnWait = 0;
 
-    this.applyPlayerLevel();
+    this.applyRunLevel(world.player);
     world.player.hp = world.player.maxHp;
+    world.skillLv = getSkillLv(this.meta, this.role);
   }
 
   nextLevel(): void {
@@ -244,14 +304,35 @@ export class Game {
     this.phase = 'playing';
   }
 
+  private clearBonus(): number {
+    const idx = this.levelIndex;
+    const cycle = Math.floor(idx / LEVEL_FILES.length);
+    if (this.mode === 'endless') {
+      return 5 * (cycle + 1) + ((idx + 1) % 5 === 0 ? ENDLESS_5_ROUND_BONUS : 0);
+    }
+    return 10 + 2 * (idx % LEVEL_FILES.length);
+  }
+
   private endRun(): void {
     this.phase = 'gameOver';
+    let gained = Math.min(MEDAL_RUN_CAP, this.medalsRaw);
+    if (this.mode === 'daily') {
+      const key = todayKey();
+      if (this.meta.dailyDone !== key) {
+        gained += DAILY_FIRST_BONUS;
+        this.meta.dailyDone = key;
+      }
+    }
+    this.meta.medal += gained;
+    this.lastMedalGain = gained;
+    saveMeta(this.meta);
     this.bus.emit('game:over', { score: this.score, mode: this.mode, level: this.levelIndex });
   }
 
   confirm(): void {
     if (this.phase === 'menu') { this.activateMenu(); return; }
     if (this.phase === 'levelSelect') { this.selectLevel(); return; }
+    if (this.phase === 'upgrade') { this.upgradeSelected(); return; }
     if (this.phase === 'board' || this.phase === 'about') { this.phase = 'menu'; return; }
     if (this.phase === 'roleSelect') { this.confirmRole(); return; }
     if (this.phase === 'gameOver') { this.phase = 'menu'; this.menuIndex = 0; return; }
@@ -291,6 +372,8 @@ export class Game {
         this.endRun();
       } else if (this.isLevelClear(w)) {
         this.phase = 'levelClear';
+        this.addScrap(SCRAP_CLEAR_BONUS);
+        this.medalsRaw += this.clearBonus();
         this.bus.emit('level:clear', { level: this.levelIndex });
       }
     } else {
@@ -300,23 +383,6 @@ export class Game {
 
   private isLevelClear(w: World): boolean {
     return w.spawnIndex >= w.level.enemyQueue.length && w.enemies.every(e => !e.alive);
-  }
-
-  private applyPlayerLevel(): void {
-    const w = this.world;
-    if (!w || !w.player.alive) return;
-    const p = w.player;
-    const lv = playerLevel(this.score);
-    if (lv <= p.level) return;
-    const s = roleStats(this.role, lv);
-    const gain = s.maxHp - p.maxHp;
-    p.level = lv;
-    p.maxHp = s.maxHp;
-    p.dmg = s.dmg;
-    p.speed = s.speed;
-    p.fireRate = s.fireRate;
-    p.bulletSpeed = s.bulletSpeed;
-    p.hp = Math.min(p.maxHp, p.hp + Math.max(0, gain));
   }
 
   private updateRespawn(dt: number, w: World): void {

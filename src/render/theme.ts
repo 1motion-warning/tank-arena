@@ -63,8 +63,8 @@ export const SKILL_TILE = { x: PANEL.x + 10, y: PANEL.y + 356, w: PANEL.w - 20, 
 export const ROLE_CARD = { x0: 194, y0: 104, w: 180, h: 184, gap: 16, rowGap: 14 } as const;
 
 /** 菜单页“角色”行命中区（触屏点击打开角色选择） */
-export const MENU_ITEM = { x: 330, y0: 228, w: 300, h: 44, gap: 8 } as const;
-export const MENU_ROLE_BTN = { x: 270, y: 506, w: 420, h: 32 } as const;
+export const MENU_ITEM = { x: 330, y0: 224, w: 300, h: 38, gap: 6 } as const;
+export const MENU_ROLE_BTN = { x: 270, y: 498, w: 420, h: 30 } as const;
 export const LEVEL_CARD = { x0: 194, y0: 150, w: 180, h: 140, gap: 16, rowGap: 20 } as const;
 export const LEVEL_EXTRA_BTN = {
   endless: { x: 300, y: 520, w: 160, h: 40 },
@@ -72,7 +72,7 @@ export const LEVEL_EXTRA_BTN = {
 } as const;
 
 export function menuItemAt(x: number, y: number): number {
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     const iy = MENU_ITEM.y0 + i * (MENU_ITEM.h + MENU_ITEM.gap);
     if (x >= MENU_ITEM.x && x < MENU_ITEM.x + MENU_ITEM.w && y >= iy && y < iy + MENU_ITEM.h) return i;
   }

@@ -13,6 +13,7 @@ import {
 } from './theme';
 import { touchUi } from '../core/input';
 import { isHiddenFrom, nearHidden } from '../game/systems/visibility';
+import { getSkillLv, skillUpgradeCost } from '../core/save';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
 const FIELD_SX = FIELD_W * SCALE;
@@ -55,6 +56,7 @@ export class Renderer {
     if (game.phase === 'menu') { this.drawMenu(game); return; }
     if (game.phase === 'roleSelect') { this.drawRoleSelect(game); return; }
     if (game.phase === 'levelSelect') { this.drawLevelSelect(game); return; }
+    if (game.phase === 'upgrade') { this.drawUpgrade(game); return; }
     if (game.phase === 'board') { this.drawBoard(game); return; }
     if (game.phase === 'about') { this.drawAbout(); return; }
 
@@ -117,9 +119,9 @@ export class Renderer {
 
     const roleDef = ROLES[game.role];
     const alias = roleDef.alias ? ` · ${roleDef.alias}` : '';
-    center(`ROLE  ${roleDef.name}${alias}    R  ${SKILLS[roleDef.skill].name}`, 520, `600 10px ${FONT}`, INK_SOFT);
-    center('↑↓  SELECT  ·  ENTER  CONFIRM  ·  C  ROLE  ·  ESC  BACK', 546, `500 9px ${FONT}`, INK_SOFT);
-    center(`BEST  ${String(game.meta.best).padStart(5, '0')}`, 586, `700 13px ${FONT}`, INK);
+    center(`ROLE  ${roleDef.name}${alias}    R  ${SKILLS[roleDef.skill].name}`, 512, `600 10px ${FONT}`, INK_SOFT);
+    center('↑↓  SELECT  ·  ENTER  CONFIRM  ·  C  ROLE  ·  ESC  BACK', 536, `500 9px ${FONT}`, INK_SOFT);
+    center(`BEST  ${String(game.meta.best).padStart(5, '0')}`, 576, `700 13px ${FONT}`, INK);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -375,6 +377,77 @@ export class Renderer {
     ctx.fillStyle = INK;
     ctx.font = `600 11px ${FONT}`;
     ctx.fillText('ENTER / ESC  BACK', VIEW_W / 2, 520);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  private drawUpgrade(game: Game): void {
+    const ctx = this.ctx;
+
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText('UPGRADE', 120, 52);
+
+    ctx.textAlign = 'right';
+    ctx.font = `700 14px ${FONT}`;
+    ctx.fillText(`MEDAL  ${String(game.meta.medal).padStart(5, '0')}`, 840, 52);
+
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `500 10px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('↑↓  SELECT   ·   ENTER  UPGRADE   ·   ESC  BACK', VIEW_W / 2, 82);
+
+    for (let i = 0; i < ROLE_IDS.length; i++) {
+      const id = ROLE_IDS[i];
+      const def = ROLES[id];
+      const x = 120;
+      const w = 720;
+      const y = 116 + i * 66;
+      const h = 56;
+      const selected = i === game.upgradeCursor;
+      const lv = getSkillLv(game.meta, id);
+      const cost = skillUpgradeCost(game.meta, id);
+      const affordable = lv < 5 && game.meta.medal >= cost;
+
+      ctx.fillStyle = selected ? '#f1f1ec' : PAPER;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = selected ? 3 : 1.5;
+      ctx.strokeRect(x, y, w, h);
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = INK;
+      ctx.font = `700 16px ${FONT}`;
+      ctx.fillText(def.name, x + 16, y + 10);
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = `500 9px ${FONT}`;
+      ctx.fillText(def.alias || '—', x + 16, y + 34);
+
+      ctx.fillStyle = INK;
+      ctx.font = `600 12px ${FONT}`;
+      ctx.fillText(`R  ${SKILLS[def.skill].name}`, x + 250, y + 20);
+
+      for (let k = 0; k < 5; k++) {
+        const px = x + 430 + k * 22;
+        ctx.fillStyle = k < lv ? TANK_COLORS.player : PAPER;
+        ctx.fillRect(px, y + 20, 16, 16);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, y + 20, 16, 16);
+      }
+
+      ctx.textAlign = 'right';
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillStyle = lv >= 5 ? INK_SOFT : affordable ? INK : INK_SOFT;
+      ctx.fillText(lv >= 5 ? 'MAX' : String(cost), x + w - 16, y + 14);
+      ctx.font = `500 8px ${FONT}`;
+      ctx.fillStyle = INK_SOFT;
+      ctx.fillText(lv >= 5 ? '' : 'MEDAL', x + w - 16, y + 34);
+    }
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';

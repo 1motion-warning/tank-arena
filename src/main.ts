@@ -82,6 +82,17 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
 
+  if (game.phase === 'upgrade') {
+    const row = Math.floor((p.y - 116) / 66);
+    if (p.x >= 120 && p.x <= 840 && p.y >= 116 && row >= 0 && row < 6) {
+      game.upgradeCursor = row;
+      game.upgradeSelected();
+    } else {
+      game.back();
+    }
+    return;
+  }
+
   if (game.phase === 'board' || game.phase === 'about') { game.back(); return; }
 
   if (game.phase === 'levelClear' || game.phase === 'gameOver') game.confirm();

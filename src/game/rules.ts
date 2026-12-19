@@ -198,3 +198,19 @@ export const SWAMP_MUL = 0.6;
 export const LAVA_DMG = 20;
 export const LAVA_CD = 1.0;
 export const BUSH_EYE_RANGE = 2;      // 小眼睛提示距离（格）
+
+/* ================= 经济（T-038） ================= */
+export const SKILL_UPGRADE_COST = [360, 900, 2100, 4500]; // Lv1→2 … Lv4→5
+export const MAX_TANK_LEVEL = 20;
+export function scrapNeed(level: number): number { return 30 + 15 * (level - 1); }
+
+export const SCRAP_PER_KILL: Record<EnemyType, number> = {
+  normal: 4, fast: 6, heavy: 10, turret: 10, sniper: 8, bomber: 6,
+};
+export const MEDAL_PER_KILL: Record<EnemyType, number> = {
+  normal: 1, fast: 2, heavy: 3, turret: 3, sniper: 3, bomber: 2,
+};
+export const SCRAP_CLEAR_BONUS = 20;
+export const MEDAL_RUN_CAP = 199;
+export const DAILY_FIRST_BONUS = 50;
+export const ENDLESS_5_ROUND_BONUS = 30;
