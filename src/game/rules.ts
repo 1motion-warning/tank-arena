@@ -1,4 +1,4 @@
-import type { Dir, EnemyType, RoleId, SkillId } from '../types';
+import type { BossKind, Dir, EnemyType, RoleId, SkillId } from '../types';
 
 export const TILE = 16;
 export const COLS = 21;
@@ -71,6 +71,11 @@ export const ENEMY_STATS: Record<EnemyType, TankBaseStats> = {
   turret: { hp: 150, speed: 0,  dmg: 18, fireRate: 1.80, bulletSpeed: 140, hpGain: 14, spdGain: 0, dmgGain: 3, rateGain: 0, score: 300 },
   sniper: { hp: 40, speed: 20, dmg: 30, fireRate: 2.6, bulletSpeed: 380, hpGain: 5, spdGain: 2, dmgGain: 3, rateGain: 0.02, spdCap: 40, score: 250 },
   bomber: { hp: 30, speed: 95, dmg: 30, fireRate: 99,   bulletSpeed: 0,   hpGain: 5, spdGain: 4, dmgGain: 4, rateGain: 0, score: 200 },
+  coastalGun: { hp: 600, speed: 0, dmg: 14, fireRate: 2.4, bulletSpeed: 150, hpGain: 0, spdGain: 0, dmgGain: 0, rateGain: 0, score: 1000 },
+  bogCroc: { hp: 450, speed: 55, dmg: 25, fireRate: 0, bulletSpeed: 0, hpGain: 0, spdGain: 0, dmgGain: 0, rateGain: 0, score: 1000 },
+  duneWorm: { hp: 500, speed: 45, dmg: 30, fireRate: 0, bulletSpeed: 120, hpGain: 0, spdGain: 0, dmgGain: 0, rateGain: 0, score: 1000 },
+  ruinMech: { hp: 800, speed: 30, dmg: 20, fireRate: 5, bulletSpeed: 0, hpGain: 0, spdGain: 0, dmgGain: 0, rateGain: 0, score: 1000 },
+  magmaColossus: { hp: 700, speed: 35, dmg: 25, fireRate: 4, bulletSpeed: 0, hpGain: 0, spdGain: 0, dmgGain: 0, rateGain: 0, score: 1000 },
 };
 
 export function tankStats(kind: 'player' | EnemyType, level: number): CombatStats {
@@ -228,9 +233,11 @@ export function scrapNeed(level: number): number { return 30 + 15 * (level - 1);
 
 export const SCRAP_PER_KILL: Record<EnemyType, number> = {
   normal: 4, fast: 6, heavy: 10, turret: 10, sniper: 8, bomber: 6,
+  coastalGun: 30, bogCroc: 30, duneWorm: 30, ruinMech: 30, magmaColossus: 30,
 };
 export const MEDAL_PER_KILL: Record<EnemyType, number> = {
   normal: 1, fast: 2, heavy: 3, turret: 3, sniper: 3, bomber: 2,
+  coastalGun: 10, bogCroc: 10, duneWorm: 10, ruinMech: 10, magmaColossus: 10,
 };
 export const SCRAP_CLEAR_BONUS = 20;
 export const MEDAL_RUN_CAP = 199;
@@ -282,3 +289,27 @@ export function shieldPickupTime(lv: number): number {
   const l = Math.max(1, Math.min(SHIELD_LV_MAX, lv));
   return 1 + 0.25 * (l - 1);   // 1.0 / 1.25 / 1.5 / 1.75 / 2.0 s
 }
+
+/* ================= BOSS（T-044） ================= */
+export const BOSS_KINDS: BossKind[] = ['coastalGun', 'bogCroc', 'duneWorm', 'ruinMech', 'magmaColossus'];
+export const BOSS_NAMES: Record<BossKind, string> = {
+  coastalGun: 'COASTAL GUN',
+  bogCroc: 'BOG CROC',
+  duneWorm: 'DUNE WORM',
+  ruinMech: 'RUIN MECH',
+  magmaColossus: 'MAGMA COLOSSUS',
+};
+export const BOSS_FAN_SHOTS = 3;
+export const BOSS_FAN_DEG = 20;
+export const BOSS_WARN_TIME = 1.0;
+export const COASTAL_SUMMON_INTERVAL = 8;
+export const COASTAL_SUMMON_COUNT = 2;
+export const RUIN_MISSILE_INTERVAL = 5;
+export const RUIN_MISSILE_COUNT = 3;
+export const RUIN_MISSILE_RADIUS = 24;
+export const RUIN_MISSILE_DMG = 18;
+export const RUIN_SLAM_INTERVAL = 4;
+export const RUIN_SLAM_RADIUS = 48;
+export const RUIN_SLAM_WARN = 1.2;
+export const RUIN_SLAM_DMG = 25;
+export const RUIN_OVERHEAT_RATIO = 0.5;

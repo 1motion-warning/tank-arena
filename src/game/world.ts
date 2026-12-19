@@ -1,4 +1,4 @@
-import type { Bullet, GameEvents, Intent, Mine, Particle, Powerup, RoleId, SkillId, Tank, ThemeId } from '../types';
+import type { Bullet, GameEvents, Intent, Mine, Particle, Powerup, RoleId, SkillId, Tank, ThemeId, Warn } from '../types';
 import { EventBus } from '../core/eventbus';
 import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
@@ -11,6 +11,7 @@ import { updateEnemy } from './systems/ai';
 import { updateSpawner } from './systems/spawner';
 import { updateParticles } from './systems/fx';
 import { updatePowerups, RUSH_SPEED_MUL } from './systems/powerup';
+import { updateWarns } from './systems/boss';
 import { updateSkills, useSkill } from './systems/skills';
 import { buildBushIds } from './systems/visibility';
 import { terrainSpeedMul, updateTerrain } from './systems/terrain';
@@ -30,6 +31,8 @@ export interface World {
   spawns: Array<[number, number]>;
   camX: number;
   camY: number;
+  bossId: number | null;
+  warns: Warn[];
   lavaCd: number;
   player: Tank;
   enemies: Tank[];
@@ -90,6 +93,8 @@ export function createWorld(
     spawns: level.spawns,
     camX: 0,
     camY: 0,
+    bossId: null,
+    warns: [],
     lavaCd: 0,
     player: makeTank(1, 'player', level.playerStart.tx * TILE, level.playerStart.ty * TILE, 'player', s, { level: 1, role, aim: -Math.PI / 2 }),
     enemies: [],
@@ -196,6 +201,7 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
   updateBullets(world, dt);
   updateSpawner(world, dt);
   updatePowerups(world, dt);
+  updateWarns(world, dt);
   updateSkills(world, dt);
   updateTerrain(world, dt);
   updateParticles(world, dt);

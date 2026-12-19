@@ -115,4 +115,4 @@
 | T-041 | 战斗数值改版：HP 护盾、穿透成长、敌兵升级偏好、DOUBLE 7→12s、敌人密度 | 无 | 约 10 例 | 完成（A+B+C+D 原样落地 + 真收尾 2 处定夺；typecheck/build 绿、test 23 文件 121/121 全绿） |
 | T-042 | 20 关数据（5 章 × 4 关，含 boss 位 4 张待填）+ 难度曲线 + 选关 UI 20 卡 + 解锁上限 19 | T-041 | 约 8 例 | 完成（20 关 5 章 + 选关 20 卡落地；24 文件 124/124 全绿、typecheck/build 绿，见 `HANDOFF-T042-TO-DSH.md`；meta.test.ts 旧断言已按 dsh 定夺改为 19 上限） |
 | T-043 | 大地图 + 镜头跟随（普通 21×15 / BOSS 27×19，可变尺寸数据化） | 可与 T-042 并行 | 约 6 例 | 完成（dsh 两处定夺修正：distAt 改用 f.dist 维度、camera.test.ts 中心段 camY 0→8；typecheck/build 绿、test 25 文件 128/128 全绿；BOSS 关实跑 AI 正常 + 镜头跟随无露白，见 `HANDOFF-T043-CLOSE-TO-DSH.md`） |
-| T-044 | 5 个 BOSS 实体 + AI + 血条演出 + 5 张 BOSS 地图 | T-043 | 约 10 例 | 待开工 |
+| T-044a | BOSS 框架 + COASTAL GUN + RUIN MECH（5 BOSS 种类/血条/预警圈/召唤/扇形弹幕） | T-043 | 约 6 例 | 落地完成待 dsh 定夺（12 项原文全落、build 绿、BOSS 实跑 3 图合格；test 133/134，1 红为 `enemies.test.ts:22` 旧断言写死 6 种敌人，与扩充后的 11 种不符；见 `HANDOFF-T044A-TO-DSH.md`；未改断言） |

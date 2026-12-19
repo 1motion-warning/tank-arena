@@ -1,9 +1,10 @@
-import type { EnemyType, RoleId, SkillId, Tank } from '../types';
+import type { BossKind, EnemyType, RoleId, SkillId, Tank } from '../types';
 import type { Game } from '../game/game';
 import type { World } from '../game/world';
 import {
   DIRS, FIELD_H, FIELD_W, ROLES, ROLE_IDS, SKILLS, TILE, skillCd, SKILL_LV_MAX,
   SHIELD_LV_MAX, DOUBLE_LV_MAX, doubleShotTime, shieldPickupTime,
+  BOSS_KINDS, BOSS_NAMES,
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
   TILE_SWAMP, TILE_LAVA, TILE_BRIDGE, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../game/rules';
@@ -80,6 +81,7 @@ export class Renderer {
     if (game.world) {
       this.drawField(game.world);
       this.drawPanel(game, game.world);
+      this.drawBossBar(ctx, game.world);
     }
     if (game.phase === 'playing' && isCoarsePointer()) {
       this.drawTouchUi(ctx);
@@ -574,6 +576,16 @@ export class Renderer {
 
     this.drawWalls(ctx, w);
 
+    for (const wn of w.warns) {
+      ctx.strokeStyle = TANK_COLORS.normal;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(wn.x * S, wn.y * S, wn.r * S, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     for (const e of w.enemies) {
       if (!e.alive) continue;
       const hiddenP1 = isHiddenFrom(w, w.player, e);
@@ -850,6 +862,13 @@ export class Renderer {
     ctx.strokeStyle = INK;
     ctx.lineWidth = STYLE.outline;
 
+    const isBoss = BOSS_KINDS.includes(t.kind as BossKind);
+    if (isBoss) {
+      ctx.translate(cx, cy);
+      ctx.scale(1.8, 1.8);
+      ctx.translate(-cx, -cy);
+    }
+
     /* ---- 炮管 ---- */
     const bl = STYLE.barrelLen
       + (t.kind === 'turret' ? 6 : t.kind === 'sniper' ? 4 : 0)
@@ -858,7 +877,7 @@ export class Renderer {
       + (t.kind === 'heavy' ? 2 : t.kind === 'fast' || t.kind === 'sniper' ? -1 : 0)
       + (t.team === 'player' ? (role === 'bastion' || role === 'zeus' ? 2 : role === 'gale' || role === 'eye' || role === 'froze' ? -1 : 0) : 0));
     ctx.fillStyle = body;
-    const aimed = typeof t.aim === 'number' && (t.team === 'player' || t.kind === 'turret');
+    const aimed = typeof t.aim === 'number' && (t.team === 'player' || t.kind === 'turret' || t.kind === 'coastalGun');
     if (aimed) {
       ctx.save();
       ctx.translate(cx, cy);
@@ -1083,6 +1102,33 @@ export class Renderer {
   }
 
   /* ============ 右侧面板 ============ */
+  private drawBossBar(ctx: CanvasRenderingContext2D, w: World): void {
+    if (!w.bossId) return;
+    const boss = w.enemies.find(e => e.id === w.bossId && e.alive);
+    if (!boss) return;
+    const x = FIELD_X + 12;
+    const y = FIELD_Y + 12;
+    const bw = FIELD_W * SCALE - 24;
+    const bh = 14;
+
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(x, y, bw, bh);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, bw, bh);
+    const ratio = Math.max(0, Math.min(1, boss.hp / Math.max(1, boss.maxHp)));
+    ctx.fillStyle = TANK_COLORS.normal;
+    ctx.fillRect(x + 2, y + 2, (bw - 4) * ratio, bh - 4);
+
+    ctx.fillStyle = INK;
+    ctx.font = `700 10px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(BOSS_NAMES[boss.kind as BossKind] ?? boss.kind.toUpperCase(), x + 2, y - 3);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
   private drawPanel(game: Game, w: World): void {
     const ctx = this.ctx;
     const { x, y, w: pw, h: ph } = PANEL;

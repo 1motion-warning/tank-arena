@@ -1,6 +1,7 @@
 export type Dir = 0 | 1 | 2 | 3;
 export type Team = 'player' | 'enemy';
-export type EnemyType = 'normal' | 'fast' | 'heavy' | 'turret' | 'sniper' | 'bomber';
+export type BossKind = 'coastalGun' | 'bogCroc' | 'duneWorm' | 'ruinMech' | 'magmaColossus';
+export type EnemyType = 'normal' | 'fast' | 'heavy' | 'turret' | 'sniper' | 'bomber' | BossKind;
 export type PowerupType = 'shield' | 'doubleShot' | 'grenade' | 'heal' | 'scrap' | 'power' | 'rush';
 export type SkillId = 'dash' | 'shield' | 'pierce' | 'artillery' | 'mine' | 'slow';
 export type RoleId = 'gale' | 'bastion' | 'eye' | 'zeus' | 'sapper' | 'froze';
@@ -25,6 +26,8 @@ export interface MetaSave {
   doubleLv: number;
   shieldLv: number;
 }
+
+export interface Warn { id: number; x: number; y: number; r: number; t: number; max: number; dmg: number; }
 
 export interface Mine {
   id: number;
@@ -59,6 +62,8 @@ export interface Tank {
   shieldMax?: number;
   aiTimer: number;
   aim?: number;
+  timerB?: number;
+  timerC?: number;
 }
 
 export interface Bullet {
@@ -115,6 +120,7 @@ export interface LevelData {
   map: string[];
   enemyQueue: EnemyType[];
   boss?: boolean;
+  bossKind?: BossKind;
   base?: { tx: number; ty: number };
   playerStart?: { tx: number; ty: number };
   p2Start?: { tx: number; ty: number };

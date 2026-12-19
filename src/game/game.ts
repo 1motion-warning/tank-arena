@@ -13,6 +13,7 @@ import {
   MEDAL_PER_KILL, MEDAL_RUN_CAP, SCRAP_PER_KILL, SCRAP_CLEAR_BONUS,
   DAILY_FIRST_BONUS, ENDLESS_5_ROUND_BONUS, MAX_TANK_LEVEL, scrapNeed,
   stageMaxEnemies, stageSpawnInterval, stageQueueLength,
+  COASTAL_SUMMON_INTERVAL, RUIN_MISSILE_INTERVAL, RUIN_SLAM_INTERVAL, tankStats,
 } from './rules';
 import level01 from '../data/levels/level01.json';
 import level02 from '../data/levels/level02.json';
@@ -49,7 +50,7 @@ const ENDLESS_SPEED_STEP = 0.15;
 const ENDLESS_SPAWN_STEP = 0.15;
 const ENDLESS_MIN_SPAWN = 1.0;
 
-const ZERO_KILLS: Record<EnemyType, number> = { normal: 0, fast: 0, heavy: 0, turret: 0, sniper: 0, bomber: 0 };
+const ZERO_KILLS: Record<EnemyType, number> = { normal: 0, fast: 0, heavy: 0, turret: 0, sniper: 0, bomber: 0, coastalGun: 0, bogCroc: 0, duneWorm: 0, ruinMech: 0, magmaColossus: 0 };
 
 export class Game {
   readonly bus = new EventBus<GameEvents>();
@@ -336,6 +337,20 @@ export class Game {
     world.enemySpeedMul = this.mode === 'endless' && cycle > 0
       ? Math.min(1.8, 1 + cycle * ENDLESS_SPEED_STEP)
       : 1;
+
+    if (parsed.bossKind) {
+      const bx = Math.floor(world.cols / 2) * TILE;
+      const by = Math.floor(world.rows / 2) * TILE;
+      const stats = tankStats(parsed.bossKind, world.enemyLevel);
+      const boss = makeTank(world.nextId++, 'enemy', bx, by, parsed.bossKind, stats, { level: world.enemyLevel });
+      boss.hp = boss.maxHp;
+      boss.aiTimer = parsed.bossKind === 'coastalGun' ? COASTAL_SUMMON_INTERVAL : 0;
+      boss.timerB = RUIN_MISSILE_INTERVAL;
+      boss.timerC = RUIN_SLAM_INTERVAL;
+      world.enemies.push(boss);
+      world.bossId = boss.id;
+    }
+
     world.doubleLv = getDoubleLv(this.meta);
     world.shieldLv = getShieldLv(this.meta);
 

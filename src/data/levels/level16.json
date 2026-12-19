@@ -1,5 +1,6 @@
 {
   "id": "level16", "name": "RUINS BOSS", "theme": "ruins", "boss": true,
+  "bossKind": "ruinMech",
   "base": { "tx": 13, "ty": 18 },
   "playerStart": { "tx": 11, "ty": 18 },
   "p2Start": { "tx": 15, "ty": 18 },

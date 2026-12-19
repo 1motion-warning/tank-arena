@@ -1,15 +1,21 @@
-import type { Dir, Tank } from '../../types';
+import type { Dir, EnemyType, Tank } from '../../types';
 import {
-  DIRS, TILE, TURRET_AIM_TOL, TURRET_TURN_RATE,
+  BOSS_FAN_DEG, BOSS_FAN_SHOTS, BOSS_WARN_TIME,
+  COASTAL_SUMMON_COUNT, COASTAL_SUMMON_INTERVAL, DIRS,
+  RUIN_MISSILE_COUNT, RUIN_MISSILE_DMG, RUIN_MISSILE_INTERVAL, RUIN_MISSILE_RADIUS,
+  RUIN_OVERHEAT_RATIO, RUIN_SLAM_DMG, RUIN_SLAM_INTERVAL, RUIN_SLAM_RADIUS, RUIN_SLAM_WARN,
+  TILE, TURRET_AIM_TOL, TURRET_TURN_RATE, tankStats,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_GRASS, TILE_STEEL, TILE_WATER,
   TILE_SWAMP, TILE_BRIDGE, TILE_LAVA, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../rules';
 import type { World } from '../world';
+import { makeTank } from '../entities';
 import { canPlace, tryMove } from './movement';
 import { damageTank, fire, killTank } from './combat';
 import { turnToward } from './aim';
 import { canSee } from './visibility';
 import { terrainSpeedMul } from './terrain';
+import { addWarn } from './boss';
 
 /** 流场：每格到目标（基地相邻格 / 玩家所在格）的最小代价，不可达为 -1。 */
 export interface FlowField {
@@ -241,6 +247,8 @@ export function losDirTo(world: World, from: Tank, toX: number, toY: number): Di
 }
 
 export function updateEnemy(world: World, e: Tank, dt: number): void {
+  if (e.kind === 'coastalGun') { updateCoastalGun(world, e, dt); return; }
+  if (e.kind === 'ruinMech') { updateRuinMech(world, e, dt); return; }
   if (e.kind === 'turret') { updateTurret(world, e, dt); return; }
   if (e.kind === 'bomber') { updateBomber(world, e, dt); return; }
 
@@ -299,5 +307,94 @@ function updateBomber(world: World, e: Tank, dt: number): void {
       if (pt.shield <= 0) damageTank(world, pt, dmg);
       break;
     }
+  }
+}
+
+function spawnEnemyBullet(world: World, e: Tank, angle: number, speed: number, dmg: number): void {
+  world.bullets.push({
+    id: world.nextId++,
+    x: e.x + 8 + Math.cos(angle) * 14 - 2,
+    y: e.y + 8 + Math.sin(angle) * 14 - 2,
+    dir: 0,
+    angle,
+    speed,
+    team: 'enemy',
+    ownerId: e.id,
+    alive: true,
+    dmg,
+  });
+}
+
+function summonMinion(world: World, kind: EnemyType): void {
+  const spawn = world.spawns[world.rng.int(0, world.spawns.length - 1)];
+  const x = spawn[0] * TILE;
+  const y = spawn[1] * TILE;
+  const others = world.enemies.filter(o => o.alive);
+  if (world.player.alive) others.push(world.player);
+  if (!canPlace(world.grid, x, y, others)) return;
+  const stats = tankStats(kind, world.enemyLevel);
+  world.enemies.push(makeTank(world.nextId++, 'enemy', x, y, kind, stats, { level: world.enemyLevel }));
+}
+
+/** COASTAL GUN：固定巨炮，炮塔慢转 + 扇形 3 连发 + 每 8s 召 2 个 FAST */
+function updateCoastalGun(world: World, e: Tank, dt: number): void {
+  const tx = world.player.alive ? world.player.x + 8 : world.base.tx * TILE + 8;
+  const ty = world.player.alive ? world.player.y + 8 : world.base.ty * TILE + 8;
+  const want = Math.atan2(ty - (e.y + 8), tx - (e.x + 8));
+  e.aim = turnToward(e.aim ?? want, want, 1.0 * dt);
+
+  if (e.cd <= 0) {
+    e.cd = e.fireRate;
+    const step = (BOSS_FAN_DEG * Math.PI) / 180;
+    const half = (BOSS_FAN_SHOTS - 1) / 2;
+    for (let i = 0; i < BOSS_FAN_SHOTS; i++) {
+      const a = (e.aim ?? 0) + (i - half) * step;
+      spawnEnemyBullet(world, e, a, e.bulletSpeed, e.dmg);
+    }
+    world.bus.emit('tank:fire', { id: e.id });
+    world.shake = Math.max(world.shake, 2);
+  }
+
+  e.aiTimer -= dt;
+  if (e.aiTimer <= 0) {
+    e.aiTimer = COASTAL_SUMMON_INTERVAL;
+    for (let k = 0; k < COASTAL_SUMMON_COUNT; k++) summonMinion(world, 'fast');
+  }
+}
+
+/** RUIN MECH：缓慢追击；导弹齐射（预警圈）+ 砸地；HP<50% 过热（更慢更脆） */
+function updateRuinMech(world: World, e: Tank, dt: number): void {
+  const overheat = e.hp <= e.maxHp * RUIN_OVERHEAT_RATIO;
+  const speedMul = overheat ? 0.5 : 1;
+  const cdMul = overheat ? 0.7 : 1;
+
+  e.aiTimer -= dt;
+  if (e.aiTimer <= 0) {
+    e.aiTimer = 0.5;
+    e.dir = chooseDirAim(world, e, !world.player.alive);
+  }
+  const others = world.enemies.filter(o => o !== e && o.alive);
+  if (world.player.alive) others.push(world.player);
+  tryMove(world.grid, e, e.dir, dt * speedMul * terrainSpeedMul(world, e), others);
+
+  const p = world.player;
+  e.timerB = (e.timerB ?? RUIN_MISSILE_INTERVAL) - dt;
+  e.timerC = (e.timerC ?? RUIN_SLAM_INTERVAL) - dt;
+
+  if (e.timerB <= 0) {
+    e.timerB = RUIN_MISSILE_INTERVAL * cdMul;
+    const px = p.alive ? p.x + 8 : e.x + 8;
+    const py = p.alive ? p.y + 8 : e.y + 8;
+    for (let k = 0; k < RUIN_MISSILE_COUNT; k++) {
+      const a = world.rng.next() * Math.PI * 2;
+      const dist = 24 + world.rng.next() * 64;
+      const wx = Math.max(8, Math.min(world.cols * TILE - 8, px + Math.cos(a) * dist));
+      const wy = Math.max(8, Math.min(world.rows * TILE - 8, py + Math.sin(a) * dist));
+      addWarn(world, wx, wy, RUIN_MISSILE_RADIUS, BOSS_WARN_TIME, RUIN_MISSILE_DMG);
+    }
+  }
+  if (e.timerC <= 0) {
+    e.timerC = RUIN_SLAM_INTERVAL * cdMul;
+    addWarn(world, e.x + 8, e.y + 8, RUIN_SLAM_RADIUS, RUIN_SLAM_WARN, RUIN_SLAM_DMG);
   }
 }

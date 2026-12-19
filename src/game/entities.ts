@@ -33,5 +33,7 @@ export function makeTank(
     shieldT: 0,
     shieldMax: 0,
     aiTimer: 0,
+    timerB: 0,
+    timerC: 0,
   };
 }

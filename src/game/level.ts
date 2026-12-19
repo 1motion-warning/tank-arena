@@ -1,6 +1,6 @@
-import type { EnemyType, LevelData, ThemeId } from '../types';
+import type { BossKind, EnemyType, LevelData, ThemeId } from '../types';
 import {
-  BASE_TILE, COLS_MAX, COLS_MIN, CRATE_HP, P2_START, PLAYER_START, ROWS_MAX, ROWS_MIN,
+  BASE_TILE, BOSS_KINDS, COLS_MAX, COLS_MIN, CRATE_HP, P2_START, PLAYER_START, ROWS_MAX, ROWS_MIN,
   SPAWN_POINTS, TILE_BASE, TILE_BRICK, TILE_BRIDGE, TILE_BRIDGE_BROKEN, TILE_CRATE,
   TILE_EMPTY, TILE_GRASS, TILE_LAVA, TILE_ROCK, TILE_STEEL, TILE_SWAMP, TILE_WATER,
 } from './rules';
@@ -9,6 +9,7 @@ export interface ParsedLevel {
   id: string;
   name: string;
   theme: ThemeId;
+  bossKind: BossKind | null;
   cols: number;
   rows: number;
   base: { tx: number; ty: number };
@@ -79,6 +80,7 @@ export function validateLevel(lv: LevelData): string[] {
 
   if (lv.theme !== undefined && !THEMES.includes(lv.theme)) errors.push(`未知主题 '${lv.theme}'`);
   if (!Array.isArray(lv.enemyQueue) || lv.enemyQueue.length === 0) errors.push('enemyQueue 不能为空');
+  if (lv.bossKind !== undefined && !BOSS_KINDS.includes(lv.bossKind)) errors.push(`未知 bossKind '${lv.bossKind}'`);
   return errors;
 }
 
@@ -107,6 +109,7 @@ export function parseLevel(lv: LevelData, strict = true): ParsedLevel {
     id: lv.id,
     name: lv.name,
     theme: lv.theme ?? 'beach',
+    bossKind: lv.bossKind ?? null,
     cols,
     rows,
     base: lv.base ?? BASE_TILE,

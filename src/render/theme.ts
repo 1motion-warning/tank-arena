@@ -14,6 +14,11 @@ export const TANK_COLORS = {
   turret: '#6b7280',
   sniper: '#e08a2f',
   bomber: '#b0302a',
+  coastalGun: '#6b7280',
+  bogCroc: '#3f6b2a',
+  duneWorm: '#c9a227',
+  ruinMech: '#4a4a4a',
+  magmaColossus: '#e0402f',
 } as const;
 
 /** 玩家六角色炮塔中心点缀色（v2.0.1） */
