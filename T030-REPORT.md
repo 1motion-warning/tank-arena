@@ -29,7 +29,7 @@
 
 - **typecheck**：0 错。
 - **test**：**61/62**（12 文件，1 例失败，详见第 4 节）。dsh 预期 62/62 未达成。
-- **build**：通过，产物 dist/assets/index-*.js 41.8 kB。
+- **build**：通过，产物 dist/assets/index-*.js 42.91 kB / gzip 15.24 kB。
 
 ## 3. 手测（tests/manual-combat.mjs，6/6 PASS）
 
