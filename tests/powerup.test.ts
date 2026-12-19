@@ -5,9 +5,9 @@ import { createWorld, type World } from '../src/game/world';
 import { makeTank } from '../src/game/entities';
 import { fire } from '../src/game/systems/combat';
 import {
-  DOUBLE_SHOT_TIME, GRENADE_RADIUS, SHIELD_TIME, maybeDropPowerup, updatePowerups,
+  DOUBLE_SHOT_TIME, GRENADE_RADIUS, maybeDropPowerup, updatePowerups,
 } from '../src/game/systems/powerup';
-import { ENEMY_STATS } from '../src/game/rules';
+import { ENEMY_STATS, shieldPickupTime } from '../src/game/rules';
 import type { GameEvents, LevelData, Powerup, PowerupType } from '../src/types';
 import level01 from '../src/data/levels/level01.json';
 
@@ -42,7 +42,7 @@ describe('powerup drop', () => {
 });
 
 describe('powerup pickup', () => {
-  it('拾取护盾：护盾时间置为 SHIELD_TIME，道具移除并广播 pickup', () => {
+  it('拾取护盾：护盾时间 = shieldPickupTime(shieldLv)', () => {
     const w = makeWorld();
     const p: Powerup = { id: 1, type: 'shield', x: w.player.x, y: w.player.y, ttl: 12 };
     w.powerups.push(p);
@@ -51,7 +51,7 @@ describe('powerup pickup', () => {
 
     updatePowerups(w, 1 / 60);
 
-    expect(w.player.shield).toBe(SHIELD_TIME);
+    expect(w.player.shield).toBeCloseTo(shieldPickupTime(1));
     expect(w.powerups).toHaveLength(0);
     expect(picked).toBe('shield');
   });

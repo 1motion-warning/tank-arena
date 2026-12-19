@@ -68,16 +68,29 @@ export const ENEMY_STATS: Record<EnemyType, TankBaseStats> = {
 };
 
 export function tankStats(kind: 'player' | EnemyType, level: number): CombatStats {
-  const base = kind === 'player' ? PLAYER_BASE : ENEMY_STATS[kind];
   const lv = Math.max(1, Math.floor(level));
-  const hp = base.hp + base.hpGain * (lv - 1);
+  if (kind === 'player') {
+    // 玩家：比例成长（每级 +5 HP / +2 伤害 / 速度 ×(1+0.015×(lv−1))）
+    const base = PLAYER_BASE;
+    const hp = base.hp + (lv - 1) * base.hpGain;
+    return {
+      hp,
+      maxHp: hp,
+      speed: base.speed * (1 + (lv - 1) * base.spdGain),
+      dmg: base.dmg + (lv - 1) * base.dmgGain,
+      fireRate: base.fireRate * Math.max(0.55, 1 - (lv - 1) * base.rateGain),
+      bulletSpeed: base.bulletSpeed,
+    };
+  }
+  // 敌人：绝对值增量 + spdCap 硬上限
+  const b = ENEMY_STATS[kind];
   return {
-    hp,
-    maxHp: hp,
-    speed: Math.min(base.spdCap ?? Infinity, base.speed + base.spdGain * (lv - 1)),
-    dmg: base.dmg + base.dmgGain * (lv - 1),
-    fireRate: base.fireRate * Math.max(0.55, 1 - (lv - 1) * base.rateGain),
-    bulletSpeed: base.bulletSpeed,
+    hp: b.hp + b.hpGain * (lv - 1),
+    maxHp: b.hp + b.hpGain * (lv - 1),
+    speed: Math.min(b.spdCap ?? Infinity, b.speed + b.spdGain * (lv - 1)),
+    dmg: b.dmg + b.dmgGain * (lv - 1),
+    fireRate: b.fireRate * Math.max(0.55, 1 - (lv - 1) * b.rateGain),
+    bulletSpeed: b.bulletSpeed,
   };
 }
 
