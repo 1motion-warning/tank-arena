@@ -114,7 +114,9 @@ export function getFlowField(world: World, aimBase: boolean): FlowField {
 }
 
 function distAt(f: FlowField, tx: number, ty: number): number {
-  if (tx < 0 || ty < 0 || tx >= world.cols || ty >= world.rows) return -1;
+  const rows = f.dist.length;
+  const cols = rows > 0 ? f.dist[0].length : 0;
+  if (tx < 0 || ty < 0 || tx >= cols || ty >= rows) return -1;
   return f.dist[ty][tx];
 }
 

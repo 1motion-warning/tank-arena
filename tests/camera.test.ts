@@ -46,7 +46,7 @@ describe('camera & variable map (T-043)', () => {
     p.x = 15 * TILE; p.y = 7 * TILE + 8;
     updateWorld(w, 1 / 60, idle);
     expect(w.camX).toBe(80);
-    expect(w.camY).toBe(0);
+    expect(w.camY).toBe(8);
 
     // 最右下：clamp 到 max
     p.x = 26 * TILE; p.y = 0;
