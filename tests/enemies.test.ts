@@ -18,8 +18,15 @@ function makeEmptyWorld(): World {
 }
 
 describe('new enemy types (T-015)', () => {
-  it('ENEMY_STATS 覆盖 6 种敌人', () => {
-    expect(Object.keys(ENEMY_STATS).sort()).toEqual(['bomber', 'fast', 'heavy', 'normal', 'sniper', 'turret']);
+  it('ENEMY_STATS 覆盖 6 种敌人 + 5 个 BOSS', () => {
+    const keys = Object.keys(ENEMY_STATS).sort();
+    expect(keys).toEqual([
+      'bogCroc', 'bomber', 'coastalGun', 'duneWorm', 'fast', 'heavy',
+      'magmaColossus', 'normal', 'ruinMech', 'sniper', 'turret',
+    ]);
+    for (const k of ['normal', 'fast', 'heavy', 'turret', 'sniper', 'bomber']) {
+      expect(keys).toContain(k);
+    }
   });
 
   it('炮台不会移动', () => {

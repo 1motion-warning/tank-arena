@@ -347,6 +347,9 @@ export class Game {
       boss.aiTimer = parsed.bossKind === 'coastalGun' ? COASTAL_SUMMON_INTERVAL : 0;
       boss.timerB = RUIN_MISSILE_INTERVAL;
       boss.timerC = RUIN_SLAM_INTERVAL;
+      if (parsed.bossKind === 'bogCroc') { boss.timerB = 3.0; boss.timerC = 0; }
+      if (parsed.bossKind === 'duneWorm') { boss.timerB = 4.0; boss.timerC = 0; }
+      if (parsed.bossKind === 'magmaColossus') { boss.armor = 200; boss.armorMax = 200; boss.timerB = 6; boss.timerC = 4; boss.aiTimer = 0; }
       world.enemies.push(boss);
       world.bossId = boss.id;
     }

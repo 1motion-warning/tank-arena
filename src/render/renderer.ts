@@ -588,6 +588,7 @@ export class Renderer {
 
     for (const e of w.enemies) {
       if (!e.alive) continue;
+      if (e.hidden) continue;
       const hiddenP1 = isHiddenFrom(w, w.player, e);
       const hiddenP2 = w.player2 ? isHiddenFrom(w, w.player2, e) : true;
       if (hiddenP1 && hiddenP2) continue;
@@ -595,6 +596,17 @@ export class Renderer {
     }
     if (w.player.alive) this.drawTank(ctx, w.player);
     if (w.player2 && w.player2.alive) this.drawTank(ctx, w.player2, 'P2');
+
+    for (const e of w.enemies) {
+      if (!e.alive || !e.hidden) continue;
+      const px = (e.x + 8) * S;
+      const py = (e.y + 8) * S;
+      ctx.strokeStyle = INK_SOFT;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(px, py, 10, 5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     this.drawPowerups(ctx, w);
 
@@ -1119,6 +1131,12 @@ export class Renderer {
     const ratio = Math.max(0, Math.min(1, boss.hp / Math.max(1, boss.maxHp)));
     ctx.fillStyle = TANK_COLORS.normal;
     ctx.fillRect(x + 2, y + 2, (bw - 4) * ratio, bh - 4);
+
+    if ((boss.armorMax ?? 0) > 0) {
+      const ar = Math.max(0, Math.min(1, (boss.armor ?? 0) / Math.max(1, boss.armorMax ?? 1)));
+      ctx.fillStyle = TANK_COLORS.turret;
+      ctx.fillRect(x + 2, y + bh - 5, (bw - 4) * ar, 3);
+    }
 
     ctx.fillStyle = INK;
     ctx.font = `700 10px ${FONT}`;

@@ -35,5 +35,8 @@ export function makeTank(
     aiTimer: 0,
     timerB: 0,
     timerC: 0,
+    hidden: false,
+    armor: 0,
+    armorMax: 0,
   };
 }

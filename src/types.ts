@@ -64,6 +64,9 @@ export interface Tank {
   aim?: number;
   timerB?: number;
   timerC?: number;
+  hidden?: boolean;
+  armor?: number;
+  armorMax?: number;
 }
 
 export interface Bullet {

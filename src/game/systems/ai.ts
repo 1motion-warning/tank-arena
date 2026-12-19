@@ -249,6 +249,9 @@ export function losDirTo(world: World, from: Tank, toX: number, toY: number): Di
 export function updateEnemy(world: World, e: Tank, dt: number): void {
   if (e.kind === 'coastalGun') { updateCoastalGun(world, e, dt); return; }
   if (e.kind === 'ruinMech') { updateRuinMech(world, e, dt); return; }
+  if (e.kind === 'bogCroc') { updateBogCroc(world, e, dt); return; }
+  if (e.kind === 'duneWorm') { updateDuneWorm(world, e, dt); return; }
+  if (e.kind === 'magmaColossus') { updateMagmaColossus(world, e, dt); return; }
   if (e.kind === 'turret') { updateTurret(world, e, dt); return; }
   if (e.kind === 'bomber') { updateBomber(world, e, dt); return; }
 
@@ -396,5 +399,144 @@ function updateRuinMech(world: World, e: Tank, dt: number): void {
   if (e.timerC <= 0) {
     e.timerC = RUIN_SLAM_INTERVAL * cdMul;
     addWarn(world, e.x + 8, e.y + 8, RUIN_SLAM_RADIUS, RUIN_SLAM_WARN, RUIN_SLAM_DMG);
+  }
+}
+
+function dirToPlayer(world: World, e: Tank): Dir {
+  const dx = world.player.x - e.x;
+  const dy = world.player.y - e.y;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 1 : 3;
+  return dy >= 0 ? 2 : 0;
+}
+
+function contactDamage(world: World, e: Tank, r: number, dmg: number): void {
+  if (e.cd > 0) return;
+  for (const pt of [world.player, world.player2]) {
+    if (!pt || !pt.alive) continue;
+    const dx = pt.x - e.x;
+    const dy = pt.y - e.y;
+    if (dx * dx + dy * dy <= r * r) {
+      damageTank(world, pt, dmg);
+      e.cd = 0.6;
+      break;
+    }
+  }
+}
+
+function moveBoss(world: World, e: Tank, dt: number, mul: number): void {
+  const others = world.enemies.filter(o => o !== e && o.alive);
+  if (world.player.alive) others.push(world.player);
+  tryMove(world.grid, e, e.dir, dt * mul * terrainSpeedMul(world, e), others);
+}
+
+/** BOG CROC：露面 3s → 潜行 2.5s（hidden 无敌）→ 冲刺 0.8s（×3 速撞人 25） */
+function updateBogCroc(world: World, e: Tank, dt: number): void {
+  const exposed = 3.0;
+  const hiddenT = 2.5;
+  const dashT = 0.8;
+
+  let phase = e.timerC ?? 0;   // 0 露面 / 1 潜行 / 2 冲刺
+  let t = e.timerB ?? exposed;
+
+  if (phase !== 2) e.dir = chooseDirAim(world, e, !world.player.alive);
+
+  if (phase === 0) {
+    e.hidden = false;
+    moveBoss(world, e, dt, 1);
+    contactDamage(world, e, 14, e.dmg);
+    t -= dt;
+    if (t <= 0) { phase = 1; t = hiddenT; e.hidden = true; }
+  } else if (phase === 1) {
+    e.hidden = true;
+    moveBoss(world, e, dt, 1.2);
+    t -= dt;
+    if (t <= 0) { phase = 2; t = dashT; e.hidden = false; e.dir = dirToPlayer(world, e); }
+  } else {
+    e.hidden = false;
+    moveBoss(world, e, dt, 3);
+    contactDamage(world, e, 14, e.dmg);
+    t -= dt;
+    if (t <= 0) { phase = 0; t = exposed; }
+  }
+
+  e.timerB = t;
+  e.timerC = phase;
+}
+
+/** DUNE WORM：钻地 4s（hidden 移动）→ 钻出 AOE 30 + 8 向震地波 → 露头 2s（可打） */
+function updateDuneWorm(world: World, e: Tank, dt: number): void {
+  const buriedT = 4.0;
+  const exposedT = 2.0;
+
+  let phase = e.timerC ?? 0;   // 0 钻地 / 1 露头
+  let t = e.timerB ?? buriedT;
+
+  if (phase === 0) {
+    e.hidden = true;
+    e.dir = chooseDirAim(world, e, !world.player.alive);
+    moveBoss(world, e, dt, 1);
+    t -= dt;
+    if (t <= 0) {
+      phase = 1;
+      t = exposedT;
+      e.hidden = false;
+      world.shake = Math.max(world.shake, 5);
+      for (const pt of [world.player, world.player2]) {
+        if (!pt || !pt.alive) continue;
+        const dx = pt.x - e.x;
+        const dy = pt.y - e.y;
+        if (dx * dx + dy * dy <= 24 * 24) damageTank(world, pt, e.dmg);
+      }
+      for (let i = 0; i < 8; i++) {
+        spawnEnemyBullet(world, e, (Math.PI / 4) * i, 120, 12);
+      }
+    }
+  } else {
+    e.hidden = false;
+    contactDamage(world, e, 14, e.dmg);
+    t -= dt;
+    if (t <= 0) { phase = 0; t = buriedT; e.hidden = true; }
+  }
+
+  e.timerB = t;
+  e.timerC = phase;
+}
+
+/** MAGMA COLOSSUS：陨石雨 6s / 扇形喷火 4s（之后停顿 1.5s）；护甲在 damageTank 里处理 */
+function updateMagmaColossus(world: World, e: Tank, dt: number): void {
+  if ((e.aiTimer ?? 0) > 0) {
+    e.aiTimer = (e.aiTimer ?? 0) - dt;
+    return;
+  }
+
+  e.dir = chooseDirAim(world, e, !world.player.alive);
+  moveBoss(world, e, dt, 1);
+
+  const p = world.player;
+  const px = p.alive ? p.x + 8 : e.x + 8;
+  const py = p.alive ? p.y + 8 : e.y + 8;
+  const aimToPlayer = Math.atan2(py - (e.y + 8), px - (e.x + 8));
+
+  e.timerB = (e.timerB ?? 6) - dt;
+  e.timerC = (e.timerC ?? 4) - dt;
+
+  if (e.timerB <= 0) {
+    e.timerB = 6;
+    for (let k = 0; k < 5; k++) {
+      const a = world.rng.next() * Math.PI * 2;
+      const dist = 16 + world.rng.next() * 72;
+      const wx = Math.max(8, Math.min(world.cols * TILE - 8, px + Math.cos(a) * dist));
+      const wy = Math.max(8, Math.min(world.rows * TILE - 8, py + Math.sin(a) * dist));
+      addWarn(world, wx, wy, 16, BOSS_WARN_TIME, 20);
+    }
+  }
+
+  if (e.timerC <= 0) {
+    e.timerC = 4;
+    for (let i = -2; i <= 2; i++) {
+      spawnEnemyBullet(world, e, aimToPlayer + i * ((20 * Math.PI) / 180), 90, 12);
+    }
+    world.shake = Math.max(world.shake, 3);
+    e.aiTimer = 1.5;
   }
 }

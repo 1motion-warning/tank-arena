@@ -1,5 +1,6 @@
 {
   "id": "level12", "name": "DESERT BOSS", "theme": "desert", "boss": true,
+  "bossKind": "duneWorm",
   "base": { "tx": 13, "ty": 18 },
   "playerStart": { "tx": 11, "ty": 18 },
   "p2Start": { "tx": 15, "ty": 18 },

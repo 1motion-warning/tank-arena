@@ -165,6 +165,13 @@ export function damageTank(world: World, t: Tank, dmg: number, pierce = false): 
     }
   }
 
+  // 熔岩护甲（MAGMA COLOSSUS）：存在时伤害减半，护甲同步消耗
+  if ((t.armor ?? 0) > 0) {
+    const reduced = rest * 0.5;
+    t.armor = Math.max(0, (t.armor ?? 0) - reduced);
+    rest = reduced;
+  }
+
   t.hp -= rest;
   if (t.hp <= 0) {
     killTank(world, t);
@@ -178,7 +185,7 @@ export function hitTank(world: World, b: Bullet): boolean {
 
   if (b.team === 'player') {
     for (const e of world.enemies) {
-      if (!e.alive || e.shield > 0) continue;
+      if (!e.alive || e.shield > 0 || e.hidden) continue;
       if (b.hitIds && b.hitIds.includes(e.id)) continue;
       if (rectOverlap(bulletBox(b), tankHitbox(e))) {
         const isPierce = (b.pierce ?? 0) > 0;
