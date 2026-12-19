@@ -23,6 +23,15 @@ canvas.addEventListener('pointerdown', () => {
   }
 });
 
+// 切后台 / 切标签页：自动暂停并立刻停 BGM
+// （rAF 在后台停转，phase 监听不会执行，所以这里直接调 setBgm）
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && game.phase === 'playing') {
+    game.togglePause();
+    sfx.setBgm(false);
+  }
+});
+
 attachBestPersistence(game);
 
 input.onKeyDown((k) => {

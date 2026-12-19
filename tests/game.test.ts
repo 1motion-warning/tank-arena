@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/game';
 import { makeTank } from '../src/game/entities';
 import { hitTile, hitTank } from '../src/game/systems/combat';
-import { ENEMY_STATS, RESPAWN_SHIELD, TILE } from '../src/game/rules';
+import { ENEMY_STATS, PLAYER_START, RESPAWN_SHIELD, TILE } from '../src/game/rules';
 import type { Bullet } from '../src/types';
 
 const idle = { moveDir: null, fire: false } as const;
@@ -45,7 +45,7 @@ describe('game flow', () => {
     expect(g.phase).toBe('gameOver');
   });
 
-  it('玩家被击毁 → 扣命并带护盾重生', () => {
+  it('玩家被击毁 → 扣命，延迟 0.8s 后带护盾重生', () => {
     const g = new Game();
     g.start();
     const w = g.world!;
@@ -55,8 +55,43 @@ describe('game flow', () => {
     g.update(1 / 60, idle);
 
     expect(g.lives).toBe(before - 1);
+    expect(w.player.alive).toBe(false);
+
+    // 护盾会随帧衰减：逐帧检测复活瞬间，验证护盾初值为满值
+    // （dsh 原码断言跑满 60 帧后 shield===2，实际复活后已衰减到 1.8）
+    let shieldAtRespawn = -1;
+    for (let i = 0; i < 60; i++) {
+      g.update(1 / 60, idle);
+      if (w.player.alive && shieldAtRespawn < 0) shieldAtRespawn = w.player.shield;
+    }
+
     expect(w.player.alive).toBe(true);
-    expect(w.player.shield).toBe(RESPAWN_SHIELD);
+    expect(shieldAtRespawn).toBe(RESPAWN_SHIELD);
+    expect(w.player.x).toBe(PLAYER_START.tx * TILE);
+    expect(w.player.y).toBe(PLAYER_START.ty * TILE);
+  });
+
+  it('出生点被敌占：等满超时后清掉占位敌人再复活', () => {
+    const g = new Game();
+    g.start();
+    const w = g.world!;
+    const sx = PLAYER_START.tx * TILE;
+    const sy = PLAYER_START.ty * TILE;
+    const e = makeTank(901, 'enemy', sx, sy, 'normal', ENEMY_STATS.normal);
+    e.speed = 0;
+    e.aiTimer = 999;
+    e.cd = 999;
+    w.enemies.push(e);
+
+    w.player.alive = false;
+    g.update(1 / 60, idle);
+
+    for (let i = 0; i < 240; i++) g.update(1 / 60, idle);
+
+    expect(e.alive).toBe(false);
+    expect(w.player.alive).toBe(true);
+    expect(w.player.x).toBe(sx);
+    expect(w.player.y).toBe(sy);
   });
 
   it('三条命耗尽 → gameOver', () => {
