@@ -36,7 +36,7 @@
 |---|---|---|---|---|
 | T-011 | 风格参数集中到 STYLE（零视觉变化重构） | dsh 出码 → WorkBuddy 代贴 | 完成（commit edaab8f） | typecheck 0 错 / 34/34 / build 通过；1055 条绘图指令改前后 SHA256 完全相同，零视觉变化严格证明（见 STYLE-REFACTOR-REPORT.md）|
 | T-012 | 参考图落地 #1（坦克造型） | dsh 出参数 → WorkBuddy 代贴 | 等搭档图 | 截图对比通过 |
-| T-013 | 关卡 4–6 + 主题配色 | WorkBuddy | 待开工 | 校验通过、可通关 |
+| T-013 | 关卡 4–6 + 主题配色 | WorkBuddy | 完成（关卡部分）；主题配色待 T-012 参考图 | 新增 level04~06 + 接入 game.ts；validateLevel 全过、流场验证出生点可达基地（可通关）；typecheck 0 错 / 36/36 / build 通过；三关实机截图渲染正常。主题配色沿用现有 STYLE，待参考图到位统一做 |
 | T-014 | 无尽模式 + 每日挑战（seed 化） | dsh 出码 → WorkBuddy 代贴 | 待开工 | 可无限刷、每日固定种子 |
 | T-015 | 新敌人类型（炮台/狙击/自爆） | dsh 出码 → WorkBuddy 代贴 | 待开工 | 3 种行为生效 |
 | T-016 | 技能系统（冲刺/地雷/炮击/减速） | dsh 出码 → WorkBuddy 代贴 | 待开工 | 4 技能 + 冷却 UI |

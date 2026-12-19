@@ -7,8 +7,11 @@ import { ENEMY_STATS, PLAYER_LIVES, PLAYER_START, RESPAWN_SHIELD, TILE } from '.
 import level01 from '../data/levels/level01.json';
 import level02 from '../data/levels/level02.json';
 import level03 from '../data/levels/level03.json';
+import level04 from '../data/levels/level04.json';
+import level05 from '../data/levels/level05.json';
+import level06 from '../data/levels/level06.json';
 
-const LEVEL_FILES = [level01, level02, level03] as unknown as LevelData[];
+const LEVEL_FILES = [level01, level02, level03, level04, level05, level06] as unknown as LevelData[];
 
 export class Game {
   readonly bus = new EventBus<GameEvents>();

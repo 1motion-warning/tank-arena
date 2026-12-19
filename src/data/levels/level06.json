@@ -1,0 +1,20 @@
+{
+  "id": "level06",
+  "name": "第六关 · 钢铁堡垒改",
+  "map": [
+    ".............",
+    ".BBBBB.BBBBB.",
+    ".B.W.....W.B.",
+    ".B.W.SSS.W.B.",
+    ".B.........B.",
+    ".SS.B.B.B.SS.",
+    "....B.B.B....",
+    ".SS.B.B.B.SS.",
+    ".B.........B.",
+    ".B.W.SSS.W.B.",
+    ".B.W.....W.B.",
+    ".....BBB.....",
+    ".....B#B....."
+  ],
+  "enemyQueue": ["heavy", "fast", "heavy", "fast", "normal", "heavy", "fast", "heavy", "fast", "heavy", "normal", "fast", "heavy", "fast", "heavy", "fast"]
+}
