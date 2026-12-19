@@ -30,8 +30,12 @@
 - `shot-v202-p1-barrel.png`：P1 移动中炮口朝右
 - `shot-v202-p2-same-dir.png`：COOP 双人同向右移、炮口同向
 
-## 6. 未解决问题
-- 线上未更新（本单未要求；仍为 v2.0.1 备用静态托管地址）。
-- 上次 push 后网络再次中断，本地交接提交 `c322e4b` / `236593d` 仍待补推；本次 v2.0.2 提交也将在同一次补推中带上。
-- GitHub Pages 仍 404，需手动 Settings → Pages → Source = GitHub Actions。
+## 6. 线上更新（2026-12-19 20:44，用户明确「更新线上」）
+- v2.0.2 已重新部署到同一链接：https://tank-arena-14008.app.workbuddy.host/?sharecode=WX5EVADOJX
+- 线上 JS `index-Dwd-U0kA.js` 与本地 dist SHA256 一致（821acf42…）；10 项线上验证 9 通过、Console 0 报错、Network 仅 HTML+JS。
+- README 标题、CHANGELOG、TASKS 已记录 v2.0.2 上线地址。
+
+## 7. 未解决问题
+- 线上仍为备用静态托管；GitHub Pages 地址 404，需手动设置 Source = GitHub Actions。
+- 上次网络中断遗留的 `c322e4b` / `236593d` 及本次提交仍待补推。
 - T-012（参考图）与 `?mode=endless` 直接开局仍待 dsh 后续出码。

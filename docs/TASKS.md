@@ -98,6 +98,8 @@
 
 > **v2.0.1 上线 — 2026-12-19**：https://tank-arena-14008.app.workbuddy.host/?sharecode=WX5EVADOJX （备用静态托管，GitHub Pages 因出口代理 502 不可用）。网页端为唯一对外发布形态；不对外打 zip / 单文件试玩版，不出 Release。线上 10 项验证：首页 6 按钮 ✅ / Network 仅 HTML+JS 且 200 ✅ / Console 0 报错（内联 favicon 消除 404）✅ / SOLO→选关→第 1 关 ✅（通关解锁/MEDAL 由本地冒烟 13/13 佐证）/ 榜单刷新持久化 ✅ / UPGRADE 8 级屏 ✅（本地截图）/ 6 角色造型 ✅（本地截图）/ COOP 双人 ✅ / 手机摇杆+FIRE+技能槽、无横向滚动 ✅ / `?mode=endless` 仅配置模式不直接开局 ❌（待 dsh 出码）。截图：`shot-live-home-v201.png`、`shot-live-mobile-v201.png`。
 
+> **v2.0.2 上线 — 2026-12-19**：https://tank-arena-14008.app.workbuddy.host/?sharecode=WX5EVADOJX （备用静态托管，网页端唯一发布形态）。线上 JS 哈希与本地 dist 一致（`821acf42…`），10 项验证 9 通过、Console 0 报错；`?mode=endless` 仍待 dsh 出码。线上未切 GitHub Pages（仍 404，需手动设置 Source=GitHub Actions）。
+
 > **v2.0.2 — 2026-12-19 完成（dsh 出码 → WorkBuddy 原样落地）**：玩家（P1/P2）炮口改为跟随车体移动方向（取消鼠标瞄准与自动瞄准），停下保持最后朝向；敌方炮台仍保留 360° 慢转 + 对准开火；关于页与 README 控制说明同步。改动文件：src/game/world.ts（import + 玩家块 + P2 块）、tests/aim.test.ts（末条用例替换）、src/render/renderer.ts（drawAbout 3 行）、README.md、docs/CHANGELOG.md、package.json（2.0.2）。typecheck 0 错、test 20 文件 102/102 全绿、build 通过；手测 `tests/manual-v202.mjs`：P1 右移 aim=0、鼠标指针不改变 aim、子弹 angle=0、松手保持；P2 同向右移 aim=0、子弹 angle=0；敌方炮台 aim 0.02→π 慢转且开火计时重置；技能 dash 冷却正常，页面 0 报错。截图 `shot-v202-p1-barrel.png` / `shot-v202-p2-same-dir.png`。线上未更新（等明确指令）。
 
 > **push 已补推（2026-12-19）**：清空 `HTTP_PROXY/HTTPS_PROXY` 后 HTTPS 直连成功。`origin/main` = `67b4561`，tag `v2.0.1` = `44737b5`。GitHub Actions `Deploy to GitHub Pages` 已触发；`https://1motion-warning.github.io/tank-arena/` 仍 404，待仓库 Settings → Pages → Source 选 GitHub Actions 并等 Actions 完成；备用静态托管链接已可正常使用。

@@ -1,4 +1,4 @@
-# Tank Arena v2.0.1
+# Tank Arena v2.0.2
 
 线上试玩：https://tank-arena-14008.app.workbuddy.host/?sharecode=WX5EVADOJX
 
