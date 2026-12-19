@@ -1,6 +1,6 @@
 import type { EnemyType, GameEvents, GameMode, Intent, LevelData, MetaSave, Phase, RoleId, Tank, ThemeId } from '../types';
 import { EventBus } from '../core/eventbus';
-import { loadMeta, saveMeta, todayKey, getSkillLv, tryUpgradeSkill, getDoubleLv, tryUpgradeDouble } from '../core/save';
+import { loadMeta, saveMeta, todayKey, getSkillLv, tryUpgradeSkill, getDoubleLv, tryUpgradeDouble, getShieldLv, tryUpgradeShield } from '../core/save';
 import { parseLevel } from './level';
 import { makeTank } from './entities';
 import { createWorld, updateWorld, type World } from './world';
@@ -320,6 +320,7 @@ export class Game {
       ? Math.min(1.8, 1 + cycle * ENDLESS_SPEED_STEP)
       : 1;
     world.doubleLv = getDoubleLv(this.meta);
+    world.shieldLv = getShieldLv(this.meta);
 
     this.world = world;
     this.levelIndex = i;

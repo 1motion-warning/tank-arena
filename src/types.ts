@@ -23,6 +23,7 @@ export interface MetaSave {
   skillLv: Record<RoleId, number>;
   dailyDone: string;
   doubleLv: number;
+  shieldLv: number;
 }
 
 export interface Mine {

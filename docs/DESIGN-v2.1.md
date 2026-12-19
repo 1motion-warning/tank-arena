@@ -52,6 +52,8 @@ enemyLevel = 1 + floor(关卡 idx / 2) + 轮次（20 关 → 1..10）；每级�
 
 > 速度硬上限规则：`speed = min(speedCap, base + spdGain × (enemyLevel−1))`；SNIPER 的 `speedCap = 40`，其余种类无上限。
 
+> rateGain 语义 = 每级开火间隔缩短比例（0.02 = 2%/级，越大越快）；SNIPER 取 0.02（极低）
+
 （1 级基准值沿用现有 ENEMY_STATS；上表为「每级增量」目标值，若与现有 gains 冲突以本表为准）
 
 1.4 敌人密度上调（全 20 关通用公式）

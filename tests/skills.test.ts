@@ -36,19 +36,21 @@ describe('skills (T-031)', () => {
     expect(w.dashTimer).toBe(0);
   });
 
-  it('护盾：设置玩家 shield', () => {
+  it('护盾：设置玩家 shieldHp / shieldT（HP 护盾）', () => {
     const w = makeWorld('bastion');
     useSkill(w);
-    expect(w.player.shield).toBeGreaterThan(0);
+    expect(w.player.shieldHp ?? 0).toBeGreaterThan(0);
+    expect(w.player.shieldT ?? 0).toBeGreaterThan(0);
+    expect(w.player.shield).toBe(0);
   });
 
-  it('穿透弹：发射 pierce>0 的子弹，伤害高于普通弹', () => {
+  it('穿透弹：发射 pierce>0 的子弹，伤害为普通弹的 30%（Lv1）', () => {
     const w = makeWorld('eye');
     useSkill(w);
-    const b = w.bullets[0];
+    const b = w.bullets[w.bullets.length - 1];
     expect(b).toBeDefined();
     expect(b.pierce).toBeGreaterThan(0);
-    expect(b.dmg ?? 0).toBeGreaterThan(w.player.dmg);
+    expect(b.dmg ?? 0).toBeCloseTo(w.player.dmg * 0.3, 5);
   });
 
   it('炮击：随机 3 个敌人各掉血', () => {

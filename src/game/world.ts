@@ -35,6 +35,7 @@ export interface World {
   baseDestroyed: boolean;
   doubleShot: number;
   doubleLv: number;
+  shieldLv: number;
   scrapGain: number;
   powerTimer: number;
   rushTimer: number;
@@ -86,6 +87,7 @@ export function createWorld(
     baseDestroyed: false,
     doubleShot: 0,
     doubleLv: 1,
+    shieldLv: 1,
     scrapGain: 0,
     powerTimer: 0,
     rushTimer: 0,

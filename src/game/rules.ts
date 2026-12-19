@@ -63,19 +63,19 @@ export const ENEMY_STATS: Record<EnemyType, TankBaseStats> = {
   fast:   { hp: 40, speed: 80, dmg: 8,  fireRate: 1.25, bulletSpeed: 170, hpGain: 6, spdGain: 6, dmgGain: 3, rateGain: 0.01, score: 200 },
   heavy:  { hp: 120, speed: 32, dmg: 8, fireRate: 1.50, bulletSpeed: 130, hpGain: 22, spdGain: 0, dmgGain: 3, rateGain: 0.01, score: 300 },
   turret: { hp: 150, speed: 0,  dmg: 18, fireRate: 1.80, bulletSpeed: 140, hpGain: 14, spdGain: 0, dmgGain: 3, rateGain: 0, score: 300 },
-  sniper: { hp: 40, speed: 20, dmg: 30, fireRate: 2.6, bulletSpeed: 380, hpGain: 5, spdGain: 2, dmgGain: 3, rateGain: 0.05, spdCap: 40, score: 250 },
+  sniper: { hp: 40, speed: 20, dmg: 30, fireRate: 2.6, bulletSpeed: 380, hpGain: 5, spdGain: 2, dmgGain: 3, rateGain: 0.02, spdCap: 40, score: 250 },
   bomber: { hp: 30, speed: 95, dmg: 30, fireRate: 99,   bulletSpeed: 0,   hpGain: 5, spdGain: 4, dmgGain: 4, rateGain: 0, score: 200 },
 };
 
 export function tankStats(kind: 'player' | EnemyType, level: number): CombatStats {
   const base = kind === 'player' ? PLAYER_BASE : ENEMY_STATS[kind];
   const lv = Math.max(1, Math.floor(level));
-  const hp = base.hp + (lv - 1) * base.hpGain;
+  const hp = base.hp + base.hpGain * (lv - 1);
   return {
     hp,
     maxHp: hp,
-    speed: base.speed * (1 + (lv - 1) * base.spdGain),
-    dmg: base.dmg + (lv - 1) * base.dmgGain,
+    speed: Math.min(base.spdCap ?? Infinity, base.speed + base.spdGain * (lv - 1)),
+    dmg: base.dmg + base.dmgGain * (lv - 1),
     fireRate: base.fireRate * Math.max(0.55, 1 - (lv - 1) * base.rateGain),
     bulletSpeed: base.bulletSpeed,
   };
@@ -255,3 +255,10 @@ export function doubleShotTime(lv: number): number {
 export function stageMaxEnemies(idx: number): number { return Math.min(10, 4 + Math.floor(idx / 2)); }
 export function stageSpawnInterval(idx: number): number { return Math.max(0.9, 2.0 - 0.06 * idx); }
 export function stageQueueLength(idx: number): number { return 12 + idx; }
+
+export const SHIELD_LV_MAX = 5;
+export const SHIELD_UPGRADE_COST = [150, 300, 600, 1200]; // Lv1→2 … Lv4→5
+export function shieldPickupTime(lv: number): number {
+  const l = Math.max(1, Math.min(SHIELD_LV_MAX, lv));
+  return 1 + 0.25 * (l - 1);   // 1.0 / 1.25 / 1.5 / 1.75 / 2.0 s
+}

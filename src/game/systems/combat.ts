@@ -181,8 +181,9 @@ export function hitTank(world: World, b: Bullet): boolean {
       if (!e.alive || e.shield > 0) continue;
       if (b.hitIds && b.hitIds.includes(e.id)) continue;
       if (rectOverlap(bulletBox(b), tankHitbox(e))) {
-        damageTank(world, e, dmg);
-        if ((b.pierce ?? 0) > 0) {
+        const isPierce = (b.pierce ?? 0) > 0;
+        damageTank(world, e, dmg, isPierce);
+        if (isPierce) {
           b.pierce = (b.pierce ?? 0) - 1;
           if (!b.hitIds) b.hitIds = [];
           b.hitIds.push(e.id);
@@ -195,9 +196,18 @@ export function hitTank(world: World, b: Bullet): boolean {
   } else {
     for (const pt of [world.player, world.player2]) {
       if (!pt || !pt.alive || pt.shield > 0) continue;
+      if (b.hitIds && b.hitIds.includes(pt.id)) continue;
       if (rectOverlap(bulletBox(b), tankHitbox(pt))) {
+        const ap = b.hitIds !== undefined || (b.pierce ?? 0) > 0;
+        if ((b.pierce ?? 0) > 0) {
+          damageTank(world, pt, dmg, true);
+          b.pierce = (b.pierce ?? 0) - 1;
+          if (!b.hitIds) b.hitIds = [];
+          b.hitIds.push(pt.id);
+          return true;
+        }
         b.alive = false;
-        damageTank(world, pt, dmg);
+        damageTank(world, pt, dmg, ap);
         return true;
       }
     }

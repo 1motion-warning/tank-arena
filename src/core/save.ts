@@ -1,7 +1,7 @@
 /** 最高分持久化：localStorage 读写，node / 隐私模式下安全降级。 */
 import type { Game } from '../game/game';
 import type { GameMode, MetaSave, RoleId } from '../types';
-import { SKILL_LV_MAX, SKILL_UPGRADE_COST, DOUBLE_LV_MAX, DOUBLE_UPGRADE_COST } from '../game/rules';
+import { SKILL_LV_MAX, SKILL_UPGRADE_COST, DOUBLE_LV_MAX, DOUBLE_UPGRADE_COST, SHIELD_LV_MAX, SHIELD_UPGRADE_COST } from '../game/rules';
 
 export const BEST_STORAGE_KEY = 'tank-arena.best.v1';
 
@@ -80,6 +80,7 @@ export function freshMeta(): MetaSave {
     skillLv: { gale: 1, bastion: 1, eye: 1, zeus: 1, sapper: 1, froze: 1 },
     dailyDone: '',
     doubleLv: 1,
+    shieldLv: 1,
   };
 }
 
@@ -111,6 +112,7 @@ export function loadMeta(): MetaSave {
     }
     if (typeof p.dailyDone === 'string') m.dailyDone = p.dailyDone;
     if (typeof p.doubleLv === 'number') m.doubleLv = Math.max(1, Math.min(DOUBLE_LV_MAX, Math.floor(p.doubleLv)));
+    if (typeof p.shieldLv === 'number') m.shieldLv = Math.max(1, Math.min(SHIELD_LV_MAX, Math.floor(p.shieldLv)));
     if (p.board) {
       if (Array.isArray(p.board.allTime)) {
         m.board.allTime = p.board.allTime.filter(n => typeof n === 'number').sort((a, b) => b - a).slice(0, TOP_N);
@@ -188,5 +190,23 @@ export function tryUpgradeDouble(m: MetaSave): boolean {
   if (m.medal < cost) return false;
   m.medal -= cost;
   m.doubleLv = lv + 1;
+  return true;
+}
+
+export function getShieldLv(m: MetaSave): number {
+  return Math.max(1, Math.min(SHIELD_LV_MAX, m.shieldLv ?? 1));
+}
+export function shieldUpgradeCost(m: MetaSave): number {
+  const lv = getShieldLv(m);
+  if (lv >= SHIELD_LV_MAX) return 0;
+  return SHIELD_UPGRADE_COST[lv - 1];
+}
+export function tryUpgradeShield(m: MetaSave): boolean {
+  const lv = getShieldLv(m);
+  if (lv >= SHIELD_LV_MAX) return false;
+  const cost = SHIELD_UPGRADE_COST[lv - 1];
+  if (m.medal < cost) return false;
+  m.medal -= cost;
+  m.shieldLv = lv + 1;
   return true;
 }
