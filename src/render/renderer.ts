@@ -8,7 +8,7 @@ import {
 } from '../game/rules';
 import {
   FIELD_X, FIELD_Y, FIRE_BTN, FONT, INK, INK_SOFT, JOY, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SCORE_Y, SKILL_TILE, STYLE,
-  APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
+  APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer, THEME_PALETTE, THEME_NAMES,
 } from './theme';
 import { touchUi } from '../core/input';
 import { isHiddenFrom, nearHidden } from '../game/systems/visibility';
@@ -278,11 +278,12 @@ export class Renderer {
 
     ctx.textAlign = 'center';
     ctx.font = `600 11px ${FONT}`;
+    const tname = game.world ? THEME_NAMES[game.world.theme] : '';
     let stage: string;
     if (!game.world) stage = 'SEASON 01  SMALL MAP  STAGE --';
-    else if (game.mode === 'endless') stage = `ENDLESS  WAVE ${String(game.levelIndex + 1).padStart(2, '0')}`;
-    else if (game.mode === 'daily') stage = `DAILY ${game.dailyKey}  STAGE ${String(game.levelIndex + 1).padStart(2, '0')}`;
-    else stage = `SEASON 01  SMALL MAP  STAGE ${String(game.levelIndex + 1).padStart(2, '0')}`;
+    else if (game.mode === 'endless') stage = `ENDLESS  WAVE ${String(game.levelIndex + 1).padStart(2, '0')}  ·  ${tname}`;
+    else if (game.mode === 'daily') stage = `DAILY ${game.dailyKey}  ·  STAGE ${String(game.levelIndex + 1).padStart(2, '0')}  ·  ${tname}`;
+    else stage = `SEASON 01  ·  ${tname}  ·  STAGE ${String(game.levelIndex + 1).padStart(2, '0')}`;
     ctx.fillText(stage, VIEW_W / 2 + 20, 26);
 
     ctx.textAlign = 'right';
@@ -296,8 +297,9 @@ export class Renderer {
     const S = SCALE;
     const fw = FIELD_W * S;
     const fh = FIELD_H * S;
+    const pal = THEME_PALETTE[w.theme];
 
-    ctx.fillStyle = WHITE;
+    ctx.fillStyle = pal.field;
     ctx.fillRect(FIELD_X, FIELD_Y, fw, fh);
 
     const sx = w.shake > 0.3 ? (Math.random() - 0.5) * w.shake * 2 : 0;
@@ -313,15 +315,14 @@ export class Renderer {
 
     for (const e of w.enemies) {
       if (!e.alive) continue;
-      if (isHiddenFrom(w, w.player, e)) continue;   // 草丛内不可见
+      if (isHiddenFrom(w, w.player, e)) continue;
       this.drawTank(ctx, e);
     }
     if (w.player.alive) this.drawTank(ctx, w.player);
 
     this.drawPowerups(ctx, w);
-    this.drawBushes(ctx, w);
 
-    // 地雷（SAPPER MINE，T-016）：黑色实心圆 + 红环
+    // 地雷（补回：黑实心 + 红圈）
     for (const m of w.mines) {
       ctx.fillStyle = INK;
       ctx.beginPath();
@@ -334,7 +335,8 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // 小眼睛：隐藏敌人在玩家 2 格内
+    this.drawBushes(ctx, w);
+
     for (const e of w.enemies) {
       if (!e.alive) continue;
       if (!nearHidden(w, w.player, e)) continue;
@@ -381,6 +383,8 @@ export class Renderer {
 
   private drawWalls(ctx: CanvasRenderingContext2D, w: World): void {
     const S = SCALE;
+    const pal = THEME_PALETTE[w.theme];
+
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const g = w.grid[y][x];
@@ -392,19 +396,19 @@ export class Renderer {
 
         if (g === TILE_BRICK) {
           const m = w.brickMask[y][x];
-          ctx.fillStyle = INK;
+          ctx.fillStyle = pal.brick;
           if (m & 1) ctx.fillRect(px, py, h, h);
           if (m & 2) ctx.fillRect(px + h, py, h, h);
           if (m & 4) ctx.fillRect(px, py + h, h, h);
           if (m & 8) ctx.fillRect(px + h, py + h, h, h);
         } else if (g === TILE_STEEL) {
-          ctx.fillStyle = INK;
+          ctx.fillStyle = pal.steel;
           ctx.fillRect(px, py, t, t);
           ctx.strokeStyle = PAPER;
           ctx.lineWidth = 2;
           ctx.strokeRect(px + 4, py + 4, t - 8, t - 8);
         } else if (g === TILE_WATER) {
-          ctx.strokeStyle = TANK_COLORS.fast;
+          ctx.strokeStyle = pal.water;
           ctx.lineWidth = 2;
           for (let i = 0; i < 2; i++) {
             const yy = py + 8 + i * 14;
@@ -423,14 +427,14 @@ export class Renderer {
           ctx.arc(px + t / 2, py + t / 2, 4, 0, Math.PI * 2);
           ctx.fill();
         } else if (g === TILE_SWAMP) {
-          ctx.fillStyle = '#c9d6c0';
+          ctx.fillStyle = pal.swamp;
           ctx.fillRect(px, py, t, t);
-          ctx.fillStyle = '#5c8a5a';
+          ctx.fillStyle = pal.swampDot;
           for (let i = 0; i < 3; i++) ctx.fillRect(px + 4 + i * 9, py + 6 + (i % 2) * 10, 6, 2);
         } else if (g === TILE_LAVA) {
-          ctx.fillStyle = TANK_COLORS.normal;
+          ctx.fillStyle = pal.lava;
           ctx.fillRect(px, py, t, t);
-          ctx.strokeStyle = WHITE;
+          ctx.strokeStyle = pal.lavaWave;
           ctx.lineWidth = 2;
           for (let i = 0; i < 2; i++) {
             const yy = py + 8 + i * 14;
@@ -441,7 +445,7 @@ export class Renderer {
             ctx.stroke();
           }
         } else if (g === TILE_BRIDGE) {
-          ctx.fillStyle = '#d8c9a3';
+          ctx.fillStyle = pal.bridge;
           ctx.fillRect(px, py, t, t);
           ctx.strokeStyle = INK;
           ctx.lineWidth = 1.5;
@@ -460,12 +464,12 @@ export class Renderer {
           ctx.strokeRect(px + 2, py + 2, t - 4, t - 4);
           ctx.setLineDash([]);
         } else if (g === TILE_ROCK) {
-          ctx.fillStyle = '#4a4a4a';
+          ctx.fillStyle = pal.rock;
           ctx.fillRect(px, py, t, t);
-          ctx.fillStyle = '#8a8a8a';
+          ctx.fillStyle = pal.rockLight;
           ctx.fillRect(px + 5, py + 5, 8, 6);
         } else if (g === TILE_CRATE) {
-          ctx.fillStyle = '#8b4a2f';
+          ctx.fillStyle = pal.crate;
           ctx.fillRect(px, py, t, t);
           ctx.strokeStyle = INK;
           ctx.lineWidth = 2;
@@ -483,7 +487,7 @@ export class Renderer {
 
   private drawBushes(ctx: CanvasRenderingContext2D, w: World): void {
     const S = SCALE;
-    ctx.fillStyle = '#3f6b2a';
+    ctx.fillStyle = THEME_PALETTE[w.theme].bush;
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         if (w.grid[y][x] !== TILE_GRASS) continue;

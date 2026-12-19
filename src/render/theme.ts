@@ -1,5 +1,5 @@
 /** 视觉主题：白纸 + 黑描边 + 扁平色（参考海报式计分板） */
-import type { SkillId } from '../types';
+import type { SkillId, ThemeId } from '../types';
 
 export const INK = '#111111';
 export const INK_SOFT = '#555555';
@@ -83,3 +83,55 @@ export const APP_VERSION = 'v1.2.0';
 /** 移动端虚拟摇杆（左下）与开火按钮（右下） */
 export const JOY = { cx: 110, cy: 448, r: 48, knob: 20 } as const;
 export const FIRE_BTN = { cx: 612, cy: 456, r: 30 } as const;
+
+export interface ThemePalette {
+  field: string;
+  brick: string;
+  steel: string;
+  water: string;
+  swamp: string;
+  swampDot: string;
+  lava: string;
+  lavaWave: string;
+  bridge: string;
+  bush: string;
+  rock: string;
+  rockLight: string;
+  crate: string;
+}
+
+export const THEME_PALETTE: Record<ThemeId, ThemePalette> = {
+  beach: {
+    field: '#f7efd8', brick: INK, steel: INK, water: '#2f6fd0',
+    swamp: '#c9d6c0', swampDot: '#5c8a5a', lava: '#e0402f', lavaWave: WHITE,
+    bridge: '#d8c9a3', bush: '#3f6b2a', rock: '#5a5a5a', rockLight: '#9a9a9a', crate: '#8b4a2f',
+  },
+  swamp: {
+    field: '#e6efe0', brick: INK, steel: INK, water: '#3d6b52',
+    swamp: '#c9d6c0', swampDot: '#5c8a5a', lava: '#e0402f', lavaWave: WHITE,
+    bridge: '#b7a77a', bush: '#2f6b3a', rock: '#4f5a4a', rockLight: '#8a9a86', crate: '#7a5230',
+  },
+  volcano: {
+    field: '#efe4e0', brick: INK, steel: INK, water: '#5a3a3a',
+    swamp: '#d8c8c0', swampDot: '#8a6a5a', lava: '#e0402f', lavaWave: '#ffe9a8',
+    bridge: '#9aa0a6', bush: '#6b4a2a', rock: '#3a3a3a', rockLight: '#7a7a7a', crate: '#8b4a2f',
+  },
+  desert: {
+    field: '#f8ecc9', brick: INK, steel: INK, water: '#5aa0b0',
+    swamp: '#e3d3a3', swampDot: '#b09a5a', lava: '#e0402f', lavaWave: WHITE,
+    bridge: '#c8b382', bush: '#7a8a4a', rock: '#a08a5a', rockLight: '#d0b98a', crate: '#9a6a3a',
+  },
+  ruins: {
+    field: '#ecece8', brick: INK, steel: INK, water: '#7a8a94',
+    swamp: '#c8ccc8', swampDot: '#7a8a7a', lava: '#e0402f', lavaWave: WHITE,
+    bridge: '#b0b0a8', bush: '#5a6b4a', rock: '#6b6b6b', rockLight: '#a0a0a0', crate: '#8b4a2f',
+  },
+};
+
+export const THEME_NAMES: Record<ThemeId, string> = {
+  beach: 'NORMANDY BEACH',
+  swamp: 'SWAMP',
+  volcano: 'VOLCANO',
+  desert: 'DESERT VALLEY',
+  ruins: 'RUINS TOWN',
+};

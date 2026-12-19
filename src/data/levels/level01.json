@@ -1,6 +1,7 @@
 {
   "id": "level01",
   "name": "第一关 · 热身",
+  "theme": "beach",
   "map": [
     ".....................",
     ".BB.BB.BB.BB.BB.BB...",

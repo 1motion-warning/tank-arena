@@ -83,7 +83,7 @@
 | T-033a | 地图 2.0 布局（960×640 / 21×15）+ 6 图迁移 + HUD 重排 | dsh 出码 → 代贴 | 完成（13 项清单原样落地、产品代码零偏离；canvas 960×640、网格 21×15、BASE_TILE(10,14)/PLAYER_START(8,14)；typecheck 0 错、build 通过；ai.test.ts 2 例按 dsh 新几何坐标修正后（只换墙布局/观察点，断言未改）14 文件 73/73 全绿，见 commit test(ai): migrate wall layouts to 21x15 map；战斗/菜单/角色选择/结算四截图手测 8/8 PASS，见 T033a-REPORT.md） |
 | T-033b | 新 tile + 草丛可见性 + 小眼睛 + 主题字段 | dsh 出码 → 代贴 | 完成待复核（13 项清单原样落地、产品代码零偏离；7 种新 tile M/L/=/x/R/C +G 复用、草丛连通块隐身 + 2 格小眼睛、沼泽×0.6、岩浆相邻 20 伤/1s CD、木箱 60HP、ThemeId 字段；typecheck 0 错、15 文件 79/79 全绿、build 通过；草丛隐身+小眼睛/沼泽岩浆/木箱三截图手测 8/8 PASS，见 T033b-REPORT.md；地雷绘制被 dsh 新 drawField 移除，已标注请 dsh 复核） |
 | T-034 | 草丛可见性 + 小眼睛 | dsh 出码 → 代贴 | 待开工 |
-| T-035 | 5 主题 + 地形机制（沼泽/岩浆/桥/断桥/CRATE） | dsh 出码 → 代贴 | 待开工 |
+| T-035 | 5 主题 + 地形机制（沼泽/岩浆/桥/断桥/CRATE） | dsh 出码 → 代贴 | 完成待复核（theme.ts +ThemePalette/THEME_PALETTE 5 套配色/THEME_NAMES；renderer 5 处含主题底色+主题地形色+stage 行主题名+地雷绘制补回；6 关加 theme 并换主题地图覆盖 5 主题、用到新 tile 全字符；tests/theme.test.ts 4 例。typecheck 0 错、test 16 文件 83/83、build 通过；手测 5/5、6 关截图+拼图，地雷黑点红圈恢复可见，见 T035-REPORT.md） |
 | T-036 | 主菜单（单机/双人/关于）+ 选关（锁）+ 今日榜/最高榜 | dsh 出码 → 代贴 | 待开工 |
 | T-038a | 局内 SCRAP 替换 score 升级 | dsh 出码 → 代贴 | 待开工 |
 | T-038b | 局外 MEDAL + 技能 1–5 级 + 升级界面 + 存档 v3 | dsh 出码 → 代贴 | 待开工（依 T-036） |
