@@ -2,14 +2,14 @@ import type { EnemyType, RoleId, SkillId, Tank } from '../types';
 import type { Game } from '../game/game';
 import type { World } from '../game/world';
 import {
-  COLS, DIRS, FIELD_H, FIELD_W, ROWS, ROLES, ROLE_IDS, SKILLS, TILE, skillCd,
+  COLS, DIRS, FIELD_H, FIELD_W, ROWS, ROLES, ROLE_IDS, SKILLS, TILE, skillCd, SKILL_LV_MAX,
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
   TILE_SWAMP, TILE_LAVA, TILE_BRIDGE, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../game/rules';
 import {
   FIELD_X, FIELD_Y, FIRE_BTN, FONT, INK, INK_SOFT, JOY, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SCORE_Y, SKILL_TILE, STYLE,
   APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer, THEME_PALETTE, THEME_NAMES,
-  MENU_ITEM, LEVEL_CARD, LEVEL_EXTRA_BTN,
+  MENU_ITEM, LEVEL_CARD, LEVEL_EXTRA_BTN, ROLE_ACCENT,
 } from './theme';
 import { touchUi } from '../core/input';
 import { isHiddenFrom, nearHidden } from '../game/systems/visibility';
@@ -424,7 +424,7 @@ export class Renderer {
       const selected = i === game.upgradeCursor;
       const lv = getSkillLv(game.meta, id);
       const cost = skillUpgradeCost(game.meta, id);
-      const affordable = lv < 5 && game.meta.medal >= cost;
+      const affordable = lv < SKILL_LV_MAX && game.meta.medal >= cost;
 
       ctx.fillStyle = selected ? '#f1f1ec' : PAPER;
       ctx.fillRect(x, y, w, h);
@@ -445,8 +445,8 @@ export class Renderer {
       ctx.font = `600 12px ${FONT}`;
       ctx.fillText(`R  ${SKILLS[def.skill].name}`, x + 250, y + 20);
 
-      for (let k = 0; k < 5; k++) {
-        const px = x + 430 + k * 22;
+      for (let k = 0; k < SKILL_LV_MAX; k++) {
+        const px = x + 430 + k * 20;
         ctx.fillStyle = k < lv ? TANK_COLORS.player : PAPER;
         ctx.fillRect(px, y + 20, 16, 16);
         ctx.strokeStyle = INK;
@@ -456,11 +456,11 @@ export class Renderer {
 
       ctx.textAlign = 'right';
       ctx.font = `700 14px ${FONT}`;
-      ctx.fillStyle = lv >= 5 ? INK_SOFT : affordable ? INK : INK_SOFT;
-      ctx.fillText(lv >= 5 ? 'MAX' : String(cost), x + w - 16, y + 14);
+      ctx.fillStyle = lv >= SKILL_LV_MAX ? INK_SOFT : affordable ? INK : INK_SOFT;
+      ctx.fillText(lv >= SKILL_LV_MAX ? 'MAX' : String(cost), x + w - 16, y + 14);
       ctx.font = `500 8px ${FONT}`;
       ctx.fillStyle = INK_SOFT;
-      ctx.fillText(lv >= 5 ? '' : 'MEDAL', x + w - 16, y + 34);
+      ctx.fillText(lv >= SKILL_LV_MAX ? '' : 'MEDAL', x + w - 16, y + 34);
     }
 
     ctx.textAlign = 'left';
@@ -734,18 +734,24 @@ export class Renderer {
     const S = SCALE;
     const cx = (t.x + 8) * S;
     const cy = (t.y + 8) * S;
-    const body = t.team === 'player'
-      ? TANK_COLORS.player
-      : TANK_COLORS[t.kind as EnemyType];
     const half = STYLE.tankHalf;
-    const [dx, dy] = DIRS[t.dir];
+    const body = TANK_COLORS[t.kind] ?? TANK_COLORS.player;
+    const role: RoleId = t.role ?? 'gale';
+    const accent = t.team === 'player' ? ROLE_ACCENT[role] : body;
+    const DIR4: ReadonlyArray<readonly [number, number]> = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+    const [dx, dy] = DIR4[t.dir];
 
+    ctx.save();
     ctx.strokeStyle = INK;
     ctx.lineWidth = STYLE.outline;
 
-    // 炮管（底层）
-    const bl = STYLE.barrelLen;
-    const bw = STYLE.barrelWidth;
+    /* ---- 炮管 ---- */
+    const bl = STYLE.barrelLen
+      + (t.kind === 'turret' ? 6 : t.kind === 'sniper' ? 4 : 0)
+      + (t.team === 'player' ? (role === 'eye' ? 4 : role === 'zeus' ? 2 : role === 'sapper' ? -2 : 0) : 0);
+    const bw = Math.max(3, STYLE.barrelWidth
+      + (t.kind === 'heavy' ? 2 : t.kind === 'fast' || t.kind === 'sniper' ? -1 : 0)
+      + (t.team === 'player' ? (role === 'bastion' || role === 'zeus' ? 2 : role === 'gale' || role === 'eye' || role === 'froze' ? -1 : 0) : 0));
     ctx.fillStyle = body;
     const aimed = typeof t.aim === 'number' && (t.team === 'player' || t.kind === 'turret');
     if (aimed) {
@@ -766,43 +772,177 @@ export class Renderer {
       ctx.fill(); ctx.stroke();
     }
 
-    // 车身
+    /* ---- 车体：玩家按角色区分，敌人保持统一 ---- */
     ctx.fillStyle = body;
-    roundRectPath(ctx, cx - half, cy - half, half * 2, half * 2, STYLE.bodyRadius);
-    ctx.fill(); ctx.stroke();
 
-    // 炮塔
-    ctx.fillStyle = WHITE;
-    ctx.beginPath();
-    ctx.arc(cx, cy, STYLE.turretRadius, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-
-    // 血条（T-030）：血不满才画
-    if (t.hp < t.maxHp) {
-      const bw = 24;
-      const bh = 3;
-      const bx = cx - bw / 2;
-      const by = cy + half + 3;
-      const ratio = Math.max(0, Math.min(1, t.hp / Math.max(1, t.maxHp)));
-      ctx.fillStyle = WHITE;
-      ctx.fillRect(bx, by, bw, bh);
-      ctx.fillStyle = t.team === 'player' ? TANK_COLORS.player : TANK_COLORS[t.kind as EnemyType];
-      ctx.fillRect(bx, by, bw * ratio, bh);
+    if (t.team === 'player' && role === 'gale') {
+      ctx.beginPath();
+      ctx.moveTo(cx - half, cy);
+      ctx.lineTo(cx - half + 7, cy - half + 3);
+      ctx.lineTo(cx + half - 7, cy - half + 3);
+      ctx.lineTo(cx + half, cy);
+      ctx.lineTo(cx + half - 7, cy + half - 3);
+      ctx.lineTo(cx - half + 7, cy + half - 3);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - half + 5, cy - 4);
+      ctx.lineTo(cx - half + 12, cy - 4);
+      ctx.moveTo(cx - half + 5, cy + 4);
+      ctx.lineTo(cx - half + 12, cy + 4);
+      ctx.stroke();
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, by, bw, bh);
+      ctx.lineWidth = STYLE.outline;
+    } else if (t.team === 'player' && role === 'bastion') {
+      const h = half + 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - h + 6, cy - h);
+      ctx.lineTo(cx + h - 6, cy - h);
+      ctx.lineTo(cx + h, cy - h + 6);
+      ctx.lineTo(cx + h, cy + h - 6);
+      ctx.lineTo(cx + h - 6, cy + h);
+      ctx.lineTo(cx - h + 6, cy + h);
+      ctx.lineTo(cx - h, cy + h - 6);
+      ctx.lineTo(cx - h, cy - h + 6);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - h + 7, cy - h + 7, (h - 7) * 2, (h - 7) * 2);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = STYLE.outline;
+      ctx.fillStyle = PAPER;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+        ctx.beginPath();
+        ctx.arc(cx + sx * (h - 4), cy + sy * (h - 4), 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (t.team === 'player' && role === 'eye') {
+      roundRectPath(ctx, cx - half + 2, cy - half + 5, half * 2 - 4, half * 2 - 10, 3);
+      ctx.fill(); ctx.stroke();
+      // 单眼炮塔
+      ctx.fillStyle = WHITE;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 9, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = STYLE.outline;
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (t.team === 'player' && role === 'zeus') {
+      roundRectPath(ctx, cx - half, cy - half, half * 2, half * 2, 3);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 3, cy - 8);
+      ctx.lineTo(cx + 3, cy - 2);
+      ctx.lineTo(cx - 2, cy - 2);
+      ctx.lineTo(cx + 3, cy + 8);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = STYLE.outline;
+      ctx.fillStyle = PAPER;
+      for (const sx of [-1, 1]) {
+        ctx.beginPath();
+        ctx.arc(cx + sx * (half - 3), cy, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (t.team === 'player' && role === 'sapper') {
+      roundRectPath(ctx, cx - half, cy - half + 2, half * 2, half * 2 - 4, 2);
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(cx - 6, cy - 6);
+      ctx.lineTo(cx + 6, cy + 6);
+      ctx.moveTo(cx + 6, cy - 6);
+      ctx.lineTo(cx - 6, cy + 6);
+      ctx.stroke();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - half + 3, cy + half - 9, 8, 6);
+      ctx.lineWidth = STYLE.outline;
+    } else if (t.team === 'player' && role === 'froze') {
+      ctx.beginPath();
+      ctx.moveTo(cx - half + 6, cy - half);
+      ctx.lineTo(cx + half - 6, cy - half);
+      ctx.lineTo(cx + half, cy);
+      ctx.lineTo(cx + half - 6, cy + half);
+      ctx.lineTo(cx - half + 6, cy + half);
+      ctx.lineTo(cx - half, cy);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = PAPER;
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 3; i++) {
+        const a = (Math.PI / 3) * i;
+        ctx.beginPath();
+        ctx.moveTo(cx - Math.cos(a) * 8, cy - Math.sin(a) * 8);
+        ctx.lineTo(cx + Math.cos(a) * 8, cy + Math.sin(a) * 8);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = STYLE.outline;
+    } else {
+      // 敌人：统一圆角方车体（原样，保留 STYLE.bodyRadius）
+      roundRectPath(ctx, cx - half, cy - half, half * 2, half * 2, STYLE.bodyRadius);
+      ctx.fill(); ctx.stroke();
     }
 
-    // 护盾
+    /* ---- 炮塔（THE EYE 已用眼睛代替） ---- */
+    if (!(t.team === 'player' && role === 'eye')) {
+      const tr = t.team === 'player'
+        ? (role === 'bastion' ? STYLE.turretRadius + 2 : role === 'sapper' ? STYLE.turretRadius - 1 : STYLE.turretRadius)
+        : STYLE.turretRadius;
+      ctx.beginPath();
+      ctx.arc(cx, cy, tr, 0, Math.PI * 2);
+      ctx.fillStyle = PAPER;
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = STYLE.outline;
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(cx, cy, tr * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* ---- 血条（保留原有：血不满才画、车体下方） ---- */
+    if (t.hp < t.maxHp) {
+      const hpW = 24;
+      const hpH = 3;
+      const hpX = cx - hpW / 2;
+      const hpY = cy + half + 3;
+      const ratio = Math.max(0, Math.min(1, t.hp / Math.max(1, t.maxHp)));
+      ctx.fillStyle = WHITE;
+      ctx.fillRect(hpX, hpY, hpW, hpH);
+      ctx.fillStyle = t.team === 'player' ? TANK_COLORS.player : body;
+      ctx.fillRect(hpX, hpY, hpW * ratio, hpH);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(hpX, hpY, hpW, hpH);
+      ctx.lineWidth = STYLE.outline;
+    }
+
+    /* ---- 护盾环（保留原有虚线样式） ---- */
     if (t.shield > 0) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
       ctx.arc(cx, cy, half + STYLE.nameGap, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.lineWidth = STYLE.outline;
     }
 
-    // 头顶名字（左右收边 + 顶部放不下时改到下方）
+    /* ---- 头顶名字（保留原有左右收边 + 顶部放不下时改到下方） ---- */
     const label = nameOverride ?? (t.team === 'player' ? 'YOU' : t.kind.toUpperCase());
     ctx.fillStyle = INK;
     ctx.font = `600 ${STYLE.nameFont}px ${FONT}`;
@@ -817,6 +957,8 @@ export class Renderer {
       ctx.textBaseline = 'bottom';
       ctx.fillText(label, lx, ly);
     }
+
+    ctx.restore();
   }
 
   /* ============ 右侧面板 ============ */

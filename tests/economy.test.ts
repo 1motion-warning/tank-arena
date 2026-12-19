@@ -19,18 +19,20 @@ describe('economy (T-038)', () => {
     }
   });
 
-  it('技能升级：花费 360/900/2100/4500，扣勋章，MAX 后不可升', () => {
+  it('技能升级：8 级满级，7 档花费依次扣除', () => {
     const m = freshMeta();
     expect(tryUpgradeSkill(m, 'gale')).toBe(false);
-    m.medal = 360 + 900 + 2100 + 4500;
-    const costs = [360, 900, 2100, 4500];
-    for (let lv = 1; lv <= 4; lv++) {
+    const costs = [360, 900, 2100, 4500, 7200, 11500, 18000];
+    m.medal = costs.reduce((a, b) => a + b, 0);
+    for (let lv = 1; lv <= 7; lv++) {
       expect(skillUpgradeCost(m, 'gale')).toBe(costs[lv - 1]);
       expect(tryUpgradeSkill(m, 'gale')).toBe(true);
       expect(getSkillLv(m, 'gale')).toBe(lv + 1);
     }
+    expect(getSkillLv(m, 'gale')).toBe(8);
     expect(skillUpgradeCost(m, 'gale')).toBe(0);
     expect(tryUpgradeSkill(m, 'gale')).toBe(false);
+    expect(m.medal).toBe(0);
   });
 
   it('击杀得 SCRAP / MEDAL；SCRAP 满 30 升级', () => {

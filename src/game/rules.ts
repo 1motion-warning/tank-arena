@@ -104,7 +104,7 @@ export const GRENADE_DMG = 50;
 
 /* ================= 技能（T-031：角色绑定 + 百分比成长） ================= */
 
-export const SKILL_LV_MAX = 5;
+export const SKILL_LV_MAX = 8;
 
 export const SKILLS: Record<SkillId, { cd: number; name: string; glyph: string }> = {
   dash:      { cd: 4,  name: 'DASH',      glyph: 'D' },
@@ -201,7 +201,7 @@ export const LAVA_CD = 1.0;
 export const BUSH_EYE_RANGE = 2;      // 小眼睛提示距离（格）
 
 /* ================= 经济（T-038） ================= */
-export const SKILL_UPGRADE_COST = [360, 900, 2100, 4500]; // Lv1→2 … Lv4→5
+export const SKILL_UPGRADE_COST = [360, 900, 2100, 4500, 7200, 11500, 18000]; // Lv1→2 … Lv7→8
 export const MAX_TANK_LEVEL = 20;
 export function scrapNeed(level: number): number { return 30 + 15 * (level - 1); }
 

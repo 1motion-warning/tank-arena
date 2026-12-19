@@ -1,5 +1,5 @@
 /** 视觉主题：白纸 + 黑描边 + 扁平色（参考海报式计分板） */
-import type { SkillId, ThemeId } from '../types';
+import type { RoleId, SkillId, ThemeId } from '../types';
 
 export const INK = '#111111';
 export const INK_SOFT = '#555555';
@@ -15,6 +15,16 @@ export const TANK_COLORS = {
   sniper: '#e08a2f',
   bomber: '#b0302a',
 } as const;
+
+/** 玩家六角色炮塔中心点缀色（v2.0.1） */
+export const ROLE_ACCENT: Record<RoleId, string> = {
+  gale: TANK_COLORS.player,
+  bastion: TANK_COLORS.heavy,
+  eye: TANK_COLORS.sniper,
+  zeus: TANK_COLORS.fast,
+  sapper: TANK_COLORS.turret,
+  froze: '#5bb3c9',
+};
 
 export const FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace';
 
