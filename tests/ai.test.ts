@@ -53,10 +53,11 @@ describe('flow field pathfinding', () => {
     const w = makeWorld();
     const open = buildFlowField(w.grid, BASE_TILE.tx, BASE_TILE.ty);
     const openDist = open.dist[5][6];
-    for (let x = 4; x <= 8; x++) w.grid[6][x] = TILE_BRICK;
-    for (let y = 6; y <= 11; y++) w.grid[y][8] = TILE_BRICK;
+    // L 形：横墙 y=8, x=4..14；竖墙 x=14, y=3..8（21×15 地图）
+    for (let x = 4; x <= 14; x++) w.grid[8][x] = TILE_BRICK;
+    for (let y = 3; y <= 8; y++) w.grid[y][14] = TILE_BRICK;
     const walled = buildFlowField(w.grid, BASE_TILE.tx, BASE_TILE.ty);
-    expect(walled.dist[5][6]).toBeGreaterThan(openDist);
+    expect(walled.dist[5][6]).toBeGreaterThan(openDist);   // 12 → 18
     expect(walled.dist[5][6]).toBeGreaterThan(0);
   });
 
@@ -106,8 +107,15 @@ describe('flow field pathfinding', () => {
 describe('chooseDir on base bricks', () => {
   it('贴基地砖墙时保持面向砖墙（不跑开）', () => {
     const w = makeWorld();
-    for (const [x, y] of [[5, 12], [7, 12], [6, 11]] as const) w.grid[y][x] = TILE_BRICK;
-    const e = makeTank(702, 'enemy', 6 * TILE, 10 * TILE, 'normal', ENEMY_STATS.normal);
+    const bx = BASE_TILE.tx;
+    const by = BASE_TILE.ty;
+    for (const [x, y] of [
+      [bx - 1, by], [bx + 1, by],
+      [bx - 1, by - 1], [bx, by - 1], [bx + 1, by - 1],
+    ] as const) {
+      w.grid[y][x] = TILE_BRICK;
+    }
+    const e = makeTank(702, 'enemy', bx * TILE, (by - 2) * TILE, 'normal', ENEMY_STATS.normal);
     e.dir = 0;
     w.enemies.push(e);
     w.player.alive = false;
