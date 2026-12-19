@@ -38,3 +38,4 @@ FONT = ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace
   5 行数据（STAGE/SCORE/KILLS(六类 N/F/H/T/S/B)/TIME/BEST，行距 30）；底部分隔线 + 提示行(y+292)
 - 触屏(coarse pointer)提示用 TAP TO …，桌面用 PRESS …；endless 时 STAGE 行显示 WAVE n
 - 注：本节坐标为 drawMenu / drawOverlay 内硬编码，参考图到来临时按 STYLE 数字微调（T-012）。
+- 玩家六角色造型见 docs/ART-ROLES.md
