@@ -1,7 +1,7 @@
 export type Dir = 0 | 1 | 2 | 3;
 export type Team = 'player' | 'enemy';
 export type EnemyType = 'normal' | 'fast' | 'heavy' | 'turret' | 'sniper' | 'bomber';
-export type PowerupType = 'shield' | 'doubleShot' | 'grenade';
+export type PowerupType = 'shield' | 'doubleShot' | 'grenade' | 'heal' | 'scrap' | 'power' | 'rush';
 export type SkillId = 'dash' | 'shield' | 'pierce' | 'artillery' | 'mine' | 'slow';
 export type RoleId = 'gale' | 'bastion' | 'eye' | 'zeus' | 'sapper' | 'froze';
 export type Phase = 'menu' | 'roleSelect' | 'levelSelect' | 'upgrade' | 'board' | 'about' | 'playing' | 'paused' | 'levelClear' | 'gameOver';

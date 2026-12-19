@@ -10,7 +10,7 @@ import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
 import { updateSpawner } from './systems/spawner';
 import { updateParticles } from './systems/fx';
-import { updatePowerups } from './systems/powerup';
+import { updatePowerups, RUSH_SPEED_MUL } from './systems/powerup';
 import { updateSkills, useSkill } from './systems/skills';
 import { buildBushIds } from './systems/visibility';
 import { terrainSpeedMul, updateTerrain } from './systems/terrain';
@@ -34,6 +34,9 @@ export interface World {
   shake: number;
   baseDestroyed: boolean;
   doubleShot: number;
+  scrapGain: number;
+  powerTimer: number;
+  rushTimer: number;
   enemySpeedMul: number;
   spawnInterval: number;
   maxEnemies: number;
@@ -81,6 +84,9 @@ export function createWorld(
     shake: 0,
     baseDestroyed: false,
     doubleShot: 0,
+    scrapGain: 0,
+    powerTimer: 0,
+    rushTimer: 0,
     enemySpeedMul: 1,
     spawnInterval: SPAWN_INTERVAL,
     maxEnemies: MAX_ENEMIES_ON_SCREEN,
@@ -120,7 +126,7 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
 
     if (intent.moveDir !== null) {
       const baseSpeed = p.speed;
-      const mul = terrainSpeedMul(world, p) * (world.dashTimer > 0 ? DASH_SPEED_MUL : 1);
+      const mul = terrainSpeedMul(world, p) * (world.dashTimer > 0 ? DASH_SPEED_MUL : 1) * (world.rushTimer > 0 ? RUSH_SPEED_MUL : 1);
       p.speed = baseSpeed * mul;
       const others = world.enemies.slice();
       if (world.player2 && world.player2.alive) others.push(world.player2);
@@ -138,7 +144,7 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
 
     if (intent2.moveDir !== null) {
       const baseSpeed = q.speed;
-      const mul = terrainSpeedMul(world, q) * (world.dashTimer2 > 0 ? DASH_SPEED_MUL : 1);
+      const mul = terrainSpeedMul(world, q) * (world.dashTimer2 > 0 ? DASH_SPEED_MUL : 1) * (world.rushTimer > 0 ? RUSH_SPEED_MUL : 1);
       q.speed = baseSpeed * mul;
       const others = world.enemies.slice();
       if (world.player.alive) others.push(world.player);
@@ -150,6 +156,8 @@ export function updateWorld(world: World, dt: number, intent: Intent, intent2?: 
   }
 
   if (world.doubleShot > 0) world.doubleShot -= dt;
+  if (world.powerTimer > 0) world.powerTimer = Math.max(0, world.powerTimer - dt);
+  if (world.rushTimer > 0) world.rushTimer = Math.max(0, world.rushTimer - dt);
 
   for (const e of world.enemies) {
     if (!e.alive) continue;

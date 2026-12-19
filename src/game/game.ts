@@ -388,6 +388,11 @@ export class Game {
 
     if (this.phase === 'playing') {
       updateWorld(w, dt, intent, intent2 ?? null);
+      if (w.scrapGain > 0) {
+        const gain = w.scrapGain;
+        w.scrapGain = 0;
+        this.addScrap(gain);
+      }
       this.time += dt;
 
       if (w.player2 && !w.player2.alive) {

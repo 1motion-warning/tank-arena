@@ -374,6 +374,7 @@ export class Renderer {
       'TANK ARENA  ·  v2.0',
       'A 2D tank battle built with TypeScript + Canvas.',
       '',
+      'CURRENCY  SCRAP = in-run scrap (upgrade tank) · MEDAL = permanent medals (upgrade skills)',
       'MODES    CAMPAIGN  ·  ENDLESS  ·  DAILY',
       'ROLES    GALE · BASTION · THE EYE · ZEUS · SAPPER · FROZE',
       '',
@@ -710,22 +711,67 @@ export class Renderer {
     const S = SCALE;
     for (const p of w.powerups) {
       if (p.ttl < 3 && Math.floor(p.ttl * 8) % 2 === 0) continue;
-      const color = p.type === 'shield' ? TANK_COLORS.fast
-        : p.type === 'doubleShot' ? TANK_COLORS.player
-        : TANK_COLORS.normal;
-      const glyph = p.type === 'shield' ? 'S' : p.type === 'doubleShot' ? 'D' : 'G';
       const x = p.x * S;
       const y = p.y * S;
+      const t = 16 * S;
+
+      let color = TANK_COLORS.normal;
+      if (p.type === 'shield') color = TANK_COLORS.fast;
+      else if (p.type === 'doubleShot') color = TANK_COLORS.player;
+      else if (p.type === 'heal') color = '#d94a6a';
+      else if (p.type === 'scrap') color = '#c9a227';
+      else if (p.type === 'power') color = '#8a4fd0';
+      else if (p.type === 'rush') color = '#e08a2f';
+
       ctx.fillStyle = color;
       ctx.strokeStyle = INK;
       ctx.lineWidth = STYLE.outline;
-      roundRectPath(ctx, x, y, 16 * S, 16 * S, 4);
-      ctx.fill(); ctx.stroke();
+      roundRectPath(ctx, x, y, t, t, 4);
+      ctx.fill();
+      ctx.stroke();
+
       ctx.fillStyle = WHITE;
-      ctx.font = `700 20px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(glyph, x + 8 * S, y + 8 * S + 1);
+      if (p.type === 'heal') {
+        ctx.fillRect(x + t / 2 - 2, y + 6, 4, t - 12);
+        ctx.fillRect(x + 6, y + t / 2 - 2, t - 12, 4);
+      } else if (p.type === 'scrap') {
+        const c = x + t / 2;
+        const m = y + t / 2;
+        ctx.fillRect(c - 2, m - 10, 4, 6);
+        ctx.fillRect(c - 2, m + 4, 4, 6);
+        ctx.fillRect(c - 10, m - 2, 6, 4);
+        ctx.fillRect(c + 4, m - 2, 6, 4);
+        ctx.beginPath();
+        ctx.arc(c, m, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(c, m, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (p.type === 'power') {
+        const c = x + t / 2;
+        const m = y + t / 2;
+        ctx.beginPath();
+        ctx.moveTo(c + 2, y + 5);
+        ctx.lineTo(c - 4, m + 1);
+        ctx.lineTo(c, m + 1);
+        ctx.lineTo(c - 2, y + t - 5);
+        ctx.lineTo(c + 5, m - 2);
+        ctx.lineTo(c + 1, m - 2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.type === 'rush') {
+        ctx.font = `700 20px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('»', x + t / 2, y + t / 2 + 1);
+      } else {
+        const glyph = p.type === 'shield' ? 'S' : p.type === 'doubleShot' ? 'D' : 'G';
+        ctx.font = `700 20px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(glyph, x + t / 2, y + t / 2 + 1);
+      }
     }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -1094,6 +1140,24 @@ export class Renderer {
       ctx.fillText('DOUBLE SHOT', x + 10, by);
       ctx.textAlign = 'right';
       ctx.fillText(`${w.doubleShot.toFixed(1)}s`, x + pw - 10, by);
+      by += 16;
+    }
+    if (w.powerTimer > 0) {
+      ctx.fillStyle = INK;
+      ctx.font = `600 9px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('POWER', x + 10, by);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${w.powerTimer.toFixed(1)}s`, x + pw - 10, by);
+      by += 16;
+    }
+    if (w.rushTimer > 0) {
+      ctx.fillStyle = INK;
+      ctx.font = `600 9px ${FONT}`;
+      ctx.textAlign = 'left';
+      ctx.fillText('RUSH', x + 10, by);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${w.rushTimer.toFixed(1)}s`, x + pw - 10, by);
       by += 16;
     }
 

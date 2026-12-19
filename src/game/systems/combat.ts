@@ -7,6 +7,7 @@ import type { World } from '../world';
 import { bulletBox, rectOverlap, tankHitbox } from './collision';
 import { explode, spawnDust } from './fx';
 import { maybeDropPowerup } from './powerup';
+import { POWER_DMG_MUL, POWER_SPEED_MUL, RUSH_RATE_MUL } from './powerup';
 
 export function fire(world: World, t: Tank): void {
   if (t.cd > 0 || !t.alive) return;
@@ -15,7 +16,12 @@ export function fire(world: World, t: Tank): void {
   const cap = t.team === 'player' && world.doubleShot > 0 ? 2 : t.maxBullets;
   if (mine >= cap) return;
 
-  t.cd = t.fireRate;
+  const isPlayer = t.team === 'player';
+  const dmgMul = isPlayer && world.powerTimer > 0 ? POWER_DMG_MUL : 1;
+  const spdMul = isPlayer && world.powerTimer > 0 ? POWER_SPEED_MUL : 1;
+  const rateMul = isPlayer && world.rushTimer > 0 ? RUSH_RATE_MUL : 1;
+
+  t.cd = t.fireRate / rateMul;
 
   const aimed = typeof t.aim === 'number' && (t.team === 'player' || t.kind === 'turret');
   if (aimed) {
@@ -29,11 +35,11 @@ export function fire(world: World, t: Tank): void {
       y: t.y + 8 + ay * 10 - 2,
       dir,
       angle: a,
-      speed: t.bulletSpeed,
+      speed: t.bulletSpeed * spdMul,
       team: t.team,
       ownerId: t.id,
       alive: true,
-      dmg: t.dmg,
+      dmg: t.dmg * dmgMul,
     });
   } else {
     const [dx, dy] = DIRS[t.dir];
@@ -42,11 +48,11 @@ export function fire(world: World, t: Tank): void {
       x: t.x + 8 + dx * 10 - 2,
       y: t.y + 8 + dy * 10 - 2,
       dir: t.dir,
-      speed: t.bulletSpeed,
+      speed: t.bulletSpeed * spdMul,
       team: t.team,
       ownerId: t.id,
       alive: true,
-      dmg: t.dmg,
+      dmg: t.dmg * dmgMul,
     });
   }
 

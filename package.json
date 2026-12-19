@@ -1,7 +1,7 @@
 {
   "name": "tank-arena",
   "private": true,
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "白纸黑框风格的 2D 坦克大战：保护基地，消灭全部敌人。纯 Canvas 2D，支持键盘与触屏。",
   "type": "module",
   "scripts": {
