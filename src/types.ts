@@ -36,6 +36,7 @@ export interface Tank {
   maxBullets: number;
   shield: number;
   aiTimer: number;
+  aim?: number;
 }
 
 export interface Bullet {
@@ -50,6 +51,7 @@ export interface Bullet {
   dmg?: number;
   pierce?: number;
   hitIds?: number[];
+  angle?: number;
 }
 
 export interface Powerup {
@@ -68,6 +70,7 @@ export interface Particle {
 export interface Intent {
   moveDir: Dir | null;
   fire: boolean;
+  pointer?: { x: number; y: number } | null;
 }
 
 export type GameEvents = {

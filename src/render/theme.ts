@@ -76,3 +76,7 @@ export function roleIndexAt(x: number, y: number): number {
 
 /** 应用版本（菜单右下角显示，升级时只改这一处） */
 export const APP_VERSION = 'v1.2.0';
+
+/** 移动端虚拟摇杆（左下）与开火按钮（右下） */
+export const JOY = { cx: 96, cy: 416, r: 48, knob: 20 } as const;
+export const FIRE_BTN = { cx: 392, cy: 420, r: 30 } as const;

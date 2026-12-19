@@ -55,7 +55,7 @@ export const ENEMY_STATS: Record<EnemyType, TankBaseStats> = {
   normal: { hp: 50, speed: 45, dmg: 10, fireRate: 1.10, bulletSpeed: 150, hpGain: 5, spdGain: 0.01, dmgGain: 1.5, rateGain: 0.005, score: 100 },
   fast:   { hp: 40, speed: 80, dmg: 8,  fireRate: 1.25, bulletSpeed: 170, hpGain: 3, spdGain: 0.03, dmgGain: 1,   rateGain: 0.01,  score: 200 },
   heavy:  { hp: 120, speed: 32, dmg: 8, fireRate: 1.50, bulletSpeed: 130, hpGain: 10, spdGain: 0.005, dmgGain: 1, rateGain: 0.005, score: 300 },
-  turret: { hp: 150, speed: 0,  dmg: 18, fireRate: 1.40, bulletSpeed: 150, hpGain: 12, spdGain: 0,   dmgGain: 2,   rateGain: 0.01,  score: 300 },
+  turret: { hp: 150, speed: 0,  dmg: 18, fireRate: 1.80, bulletSpeed: 140, hpGain: 12, spdGain: 0,   dmgGain: 2,   rateGain: 0.01,  score: 300 },
   sniper: { hp: 40, speed: 28, dmg: 30, fireRate: 2.20, bulletSpeed: 380, hpGain: 2, spdGain: 0.01, dmgGain: 4,   rateGain: 0.005, score: 250 },
   bomber: { hp: 30, speed: 95, dmg: 30, fireRate: 99,   bulletSpeed: 0,   hpGain: 4, spdGain: 0.02, dmgGain: 3,   rateGain: 0,     score: 200 },
 };
@@ -181,3 +181,7 @@ export const PLAYER_START = { tx: 4, ty: 12 } as const;
 export const STAGE_MAX_ENEMIES = [3, 3, 4, 4, 4, 5];
 export const STAGE_SPAWN_BASE = 2.2;
 export const STAGE_SPAWN_STEP = 0.1;
+
+export const AIM_TURN_RATE = 5;        // 玩家炮塔转速（rad/s）
+export const TURRET_TURN_RATE = 1.2;   // 敌方炮台转速（rad/s）
+export const TURRET_AIM_TOL = 0.15;    // 炮台开火容差（rad）

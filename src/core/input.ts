@@ -3,6 +3,16 @@ import type { Dir, Intent } from '../types';
 const MOVE_KEYS = ['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', ' '];
 const DEADZONE = 12;
 
+/** 移动端摇杆 / 开火按钮的实时状态（供 renderer 绘制） */
+export const touchUi = {
+  active: false,
+  anchorX: 0,
+  anchorY: 0,
+  dx: 0,
+  dy: 0,
+  fire: false,
+};
+
 /** 拖拽向量 → 4 向方向；死区返回 null */
 export function dirFromDrag(dx: number, dy: number, deadzone = DEADZONE): Dir | null {
   if (Math.abs(dx) < deadzone && Math.abs(dy) < deadzone) return null;
@@ -31,13 +41,13 @@ export class Input {
   private keys = new Set<string>();
   private handlers: Array<(k: string) => void> = [];
 
-  // 触摸：左半屏拖拽=移动，右半屏按住=开火
   private touchDir: Dir | null = null;
   private touchFire = false;
   private movePointer: number | null = null;
   private originX = 0;
   private originY = 0;
   private uiHitTest: ((x: number, y: number) => boolean) | null = null;
+  private mouse: { x: number; y: number } | null = null;
 
   constructor(win: Window = window) {
     win.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -54,17 +64,21 @@ export class Input {
       this.touchDir = null;
       this.touchFire = false;
       this.movePointer = null;
+      this.mouse = null;
+      touchUi.active = false;
+      touchUi.fire = false;
+      touchUi.dx = 0;
+      touchUi.dy = 0;
     });
   }
 
   onKeyDown(fn: (k: string) => void): void { this.handlers.push(fn); }
 
-  /** 注册 UI 命中测试：返回 true 的点不触发移动/开火（画布上的暂停按钮用） */
   setUiHitTest(fn: ((x: number, y: number) => boolean) | null): void {
     this.uiHitTest = fn;
   }
 
-  /** 绑定画布指针控制（触摸与鼠标拖动都生效） */
+  /** 左半屏 = 虚拟摇杆（移动），右半屏 = 开火；鼠标移动 = 炮塔瞄准 */
   attachTouch(canvas: HTMLCanvasElement): void {
     const toLogical = (e: PointerEvent): { x: number; y: number } => {
       const rect = canvas.getBoundingClientRect();
@@ -76,40 +90,63 @@ export class Input {
 
     canvas.addEventListener('pointerdown', (e: PointerEvent) => {
       const p = toLogical(e);
+      if (e.pointerType === 'mouse') this.mouse = p;
+
       if (this.uiHitTest && this.uiHitTest(p.x, p.y)) { e.preventDefault(); return; }
+
       if (p.x < canvas.width / 2) {
         if (this.movePointer === null) {
           this.movePointer = e.pointerId;
           this.originX = p.x;
           this.originY = p.y;
+          touchUi.active = true;
+          touchUi.anchorX = p.x;
+          touchUi.anchorY = p.y;
+          touchUi.dx = 0;
+          touchUi.dy = 0;
           try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
         }
       } else {
         this.touchFire = true;
+        touchUi.fire = true;
       }
       e.preventDefault();
     });
 
     canvas.addEventListener('pointermove', (e: PointerEvent) => {
-      if (e.pointerId !== this.movePointer) return;
       const p = toLogical(e);
+      if (e.pointerType === 'mouse') this.mouse = p;
+      if (e.pointerId !== this.movePointer) return;
       this.touchDir = dirFromDrag(p.x - this.originX, p.y - this.originY);
+
+      const dx = p.x - this.originX;
+      const dy = p.y - this.originY;
+      touchUi.dx = Math.max(-1, Math.min(1, dx / 48));
+      touchUi.dy = Math.max(-1, Math.min(1, dy / 48));
     });
 
     const end = (e: PointerEvent): void => {
       if (e.pointerId === this.movePointer) {
         this.movePointer = null;
         this.touchDir = null;
+        touchUi.active = false;
+        touchUi.dx = 0;
+        touchUi.dy = 0;
       } else {
         this.touchFire = false;
+        touchUi.fire = false;
       }
     };
     canvas.addEventListener('pointerup', end);
     canvas.addEventListener('pointercancel', end);
     canvas.addEventListener('pointerleave', (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') this.mouse = null;
       if (e.pointerId === this.movePointer) {
         this.movePointer = null;
         this.touchDir = null;
+        touchUi.active = false;
+        touchUi.dx = 0;
+        touchUi.dy = 0;
       }
     });
   }
@@ -121,6 +158,6 @@ export class Input {
     else if (this.keys.has('arrowdown') || this.keys.has('s')) moveDir = 2;
     else if (this.keys.has('arrowleft') || this.keys.has('a')) moveDir = 3;
     if (moveDir === null) moveDir = this.touchDir;
-    return { moveDir, fire: this.keys.has(' ') || this.touchFire };
+    return { moveDir, fire: this.keys.has(' ') || this.touchFire, pointer: this.mouse };
   }
 }

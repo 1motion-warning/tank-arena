@@ -6,9 +6,10 @@ import {
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../game/rules';
 import {
-  FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SKILL_TILE, STYLE,
+  FIELD_X, FIELD_Y, FIRE_BTN, FONT, INK, INK_SOFT, JOY, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SKILL_TILE, STYLE,
   APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
 } from './theme';
+import { touchUi } from '../core/input';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
 const FIELD_SX = FIELD_W * SCALE;
@@ -62,6 +63,9 @@ export class Renderer {
     if (game.world) {
       this.drawField(game.world);
       this.drawPanel(game, game.world);
+    }
+    if (game.phase === 'playing' && isCoarsePointer()) {
+      this.drawTouchUi(ctx);
     }
     this.drawScoreboard(game);
     this.drawOverlay(game);
@@ -450,7 +454,16 @@ export class Renderer {
     const bl = STYLE.barrelLen;
     const bw = STYLE.barrelWidth;
     ctx.fillStyle = body;
-    if (dx !== 0) {
+    const aimed = typeof t.aim === 'number' && (t.team === 'player' || t.kind === 'turret');
+    if (aimed) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(t.aim as number);
+      roundRectPath(ctx, 0, -bw / 2, bl + 2, bw, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else if (dx !== 0) {
       const bx = dx > 0 ? cx + half - 4 : cx - half - bl + 4;
       roundRectPath(ctx, bx, cy - bw / 2, bl, bw, 2);
       ctx.fill(); ctx.stroke();
@@ -752,6 +765,46 @@ export class Renderer {
     ctx.beginPath();
     ctx.arc(x + 12, y + 18, 4, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
+  }
+
+  /** 移动端虚拟摇杆 + 开火按钮（T-032） */
+  private drawTouchUi(ctx: CanvasRenderingContext2D): void {
+    const jx = touchUi.active ? touchUi.anchorX : JOY.cx;
+    const jy = touchUi.active ? touchUi.anchorY : JOY.cy;
+
+    ctx.beginPath();
+    ctx.arc(jx, jy, JOY.r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(17,17,17,0.08)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(17,17,17,0.30)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    const kx = jx + touchUi.dx * JOY.r;
+    const ky = jy + touchUi.dy * JOY.r;
+    ctx.beginPath();
+    ctx.arc(kx, ky, JOY.knob, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(17,17,17,0.32)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(17,17,17,0.55)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(FIRE_BTN.cx, FIRE_BTN.cy, FIRE_BTN.r, 0, Math.PI * 2);
+    ctx.fillStyle = touchUi.fire ? 'rgba(17,17,17,0.30)' : 'rgba(17,17,17,0.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(17,17,17,0.40)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = INK;
+    ctx.font = `700 10px ${FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('FIRE', FIRE_BTN.cx, FIRE_BTN.cy);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   }
 
   /* ============ 结算 / 暂停 / 过关 遮罩（T-018 改版） ============ */

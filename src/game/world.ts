@@ -4,8 +4,9 @@ import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
 import { makeTank } from './entities';
 import {
-  DASH_SPEED_MUL, MAX_ENEMIES_ON_SCREEN, PLAYER_START, ROLES, SPAWN_INTERVAL, TILE, roleStats,
+  AIM_TURN_RATE, DASH_SPEED_MUL, MAX_ENEMIES_ON_SCREEN, PLAYER_START, ROLES, SPAWN_INTERVAL, TILE, roleStats,
 } from './rules';
+import { aimTargetAngle, turnToward } from './systems/aim';
 import { tryMove } from './systems/movement';
 import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
@@ -57,7 +58,7 @@ export function createWorld(
     level,
     grid: level.grid.map(row => row.slice()),
     brickMask: level.brickMask.map(row => row.slice()),
-    player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', s, { level: 1, role }),
+    player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', s, { level: 1, role, aim: -Math.PI / 2 }),
     enemies: [],
     bullets: [],
     powerups: [],
@@ -96,6 +97,10 @@ export function updateWorld(world: World, dt: number, intent: Intent): void {
   if (p.alive) {
     p.cd -= dt;
     if (p.shield > 0) p.shield -= dt;
+    const aimTarget = aimTargetAngle(world, p, intent);
+    if (aimTarget !== null) {
+      p.aim = turnToward(p.aim ?? aimTarget, aimTarget, AIM_TURN_RATE * dt);
+    }
     if (intent.moveDir !== null) {
       const baseSpeed = p.speed;
       if (world.dashTimer > 0) p.speed = baseSpeed * DASH_SPEED_MUL;

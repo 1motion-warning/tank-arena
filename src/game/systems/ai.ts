@@ -1,11 +1,12 @@
 import type { Dir, Tank } from '../../types';
 import {
-  BASE_TILE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
+  BASE_TILE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE, TURRET_AIM_TOL, TURRET_TURN_RATE,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../rules';
 import type { World } from '../world';
 import { canPlace, tryMove } from './movement';
 import { damageTank, fire, killTank } from './combat';
+import { turnToward } from './aim';
 
 /** 流场：每格到目标（基地相邻格 / 玩家所在格）的最小代价，不可达为 -1。 */
 export interface FlowField {
@@ -256,23 +257,18 @@ export function updateEnemy(world: World, e: Tank, dt: number): void {
   }
 }
 
-/** 炮台：原地不动；有视野就转向开火，没视野每 1.2s 转 90° / 偶尔盲射 */
+/** 炮台（T-032）：原地不动，炮塔缓慢转向玩家/基地，对准才开火 */
 function updateTurret(world: World, e: Tank, dt: number): void {
-  e.aiTimer -= dt;
-  if (e.aiTimer <= 0) {
-    e.aiTimer = 1.2;
-    const seen = losTarget(world, e);
-    if (seen !== null) e.dir = seen;
-    else e.dir = ((e.dir + 1) % 4) as Dir;
-  }
+  const tx = world.player.alive ? world.player.x + 8 : BASE_TILE.tx * TILE + 8;
+  const ty = world.player.alive ? world.player.y + 8 : BASE_TILE.ty * TILE + 8;
+  const want = Math.atan2(ty - (e.y + 8), tx - (e.x + 8));
+  e.aim = turnToward(e.aim ?? want, want, TURRET_TURN_RATE * dt);
+
   if (e.cd <= 0) {
-    const seen = losTarget(world, e);
-    if (seen !== null) {
-      e.dir = seen;
-      fire(world, e);
-    } else if (world.rng.next() < 0.4) {
-      fire(world, e);
-    }
+    let diff = want - e.aim;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    if (Math.abs(diff) < TURRET_AIM_TOL) fire(world, e);
   }
 }
 

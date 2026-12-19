@@ -1,4 +1,4 @@
-import type { Mine } from '../../types';
+import type { Dir, Mine } from '../../types';
 import type { World } from '../world';
 import {
   ARTILLERY_DMG, ARTILLERY_SHOTS, DASH_DMG, DASH_TIME, MINE_DMG, MINE_RADIUS, MINE_TTL,
@@ -7,6 +7,7 @@ import {
 } from '../rules';
 import { explode } from './fx';
 import { damageTank } from './combat';
+import { DIR_ANGLE } from './aim';
 
 const DIRS: ReadonlyArray<readonly [number, number]> = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -28,13 +29,16 @@ export function useSkill(world: World): boolean {
     return true;
   }
   if (id === 'pierce') {
-    const d = world.player.dir;
-    const [dx, dy] = DIRS[d];
+    const a = typeof world.player.aim === 'number' ? world.player.aim : DIR_ANGLE[world.player.dir];
+    const ax = Math.cos(a);
+    const ay = Math.sin(a);
+    const dir: Dir = Math.abs(ax) >= Math.abs(ay) ? (ax >= 0 ? 1 : 3) : (ay >= 0 ? 2 : 0);
     world.bullets.push({
       id: world.nextId++,
-      x: world.player.x + 8 + dx * 10 - 2,
-      y: world.player.y + 8 + dy * 10 - 2,
-      dir: d,
+      x: world.player.x + 8 + ax * 10 - 2,
+      y: world.player.y + 8 + ay * 10 - 2,
+      dir,
+      angle: a,
       speed: world.player.bulletSpeed,
       team: 'player',
       ownerId: world.player.id,

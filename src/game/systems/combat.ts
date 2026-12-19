@@ -1,4 +1,4 @@
-import type { Bullet, Tank } from '../../types';
+import type { Bullet, Dir, Tank } from '../../types';
 import {
   BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL,
@@ -16,18 +16,40 @@ export function fire(world: World, t: Tank): void {
   if (mine >= cap) return;
 
   t.cd = t.fireRate;
-  const [dx, dy] = DIRS[t.dir];
-  world.bullets.push({
-    id: world.nextId++,
-    x: t.x + 8 + dx * 10 - 2,
-    y: t.y + 8 + dy * 10 - 2,
-    dir: t.dir,
-    speed: t.bulletSpeed,
-    team: t.team,
-    ownerId: t.id,
-    alive: true,
-    dmg: t.dmg,          // ← 新增
-  });
+
+  const aimed = typeof t.aim === 'number' && (t.team === 'player' || t.kind === 'turret');
+  if (aimed) {
+    const a = t.aim as number;
+    const ax = Math.cos(a);
+    const ay = Math.sin(a);
+    const dir: Dir = Math.abs(ax) >= Math.abs(ay) ? (ax >= 0 ? 1 : 3) : (ay >= 0 ? 2 : 0);
+    world.bullets.push({
+      id: world.nextId++,
+      x: t.x + 8 + ax * 10 - 2,
+      y: t.y + 8 + ay * 10 - 2,
+      dir,
+      angle: a,
+      speed: t.bulletSpeed,
+      team: t.team,
+      ownerId: t.id,
+      alive: true,
+      dmg: t.dmg,
+    });
+  } else {
+    const [dx, dy] = DIRS[t.dir];
+    world.bullets.push({
+      id: world.nextId++,
+      x: t.x + 8 + dx * 10 - 2,
+      y: t.y + 8 + dy * 10 - 2,
+      dir: t.dir,
+      speed: t.bulletSpeed,
+      team: t.team,
+      ownerId: t.id,
+      alive: true,
+      dmg: t.dmg,
+    });
+  }
+
   world.bus.emit('tank:fire', { id: t.id });
   if (t.team === 'player') world.shake = Math.max(world.shake, 1.2);
 }
@@ -35,13 +57,14 @@ export function fire(world: World, t: Tank): void {
 export function updateBullets(world: World, dt: number): void {
   for (const b of world.bullets) {
     if (!b.alive) continue;
-    const [dx, dy] = DIRS[b.dir];
+    const sx = b.angle !== undefined ? Math.cos(b.angle) : DIRS[b.dir][0];
+    const sy = b.angle !== undefined ? Math.sin(b.angle) : DIRS[b.dir][1];
     const dist = b.speed * dt * (b.team === 'enemy' && world.slowTimer > 0 ? world.slowMul : 1);
     const steps = Math.max(1, Math.ceil(dist / 4));
     for (let i = 0; i < steps; i++) {
       if (!b.alive) break;
-      b.x += (dx * dist) / steps;
-      b.y += (dy * dist) / steps;
+      b.x += (sx * dist) / steps;
+      b.y += (sy * dist) / steps;
       if (b.x < 0 || b.y < 0 || b.x > FIELD_W - BULLET_SIZE || b.y > FIELD_H - BULLET_SIZE) {
         b.alive = false;
         break;
@@ -64,7 +87,10 @@ export function hitTile(world: World, b: Bullet): boolean {
   if (g === TILE_BRICK) {
     const qx = cx % TILE < TILE / 2 ? 0 : 1;
     const qy = cy % TILE < TILE / 2 ? 0 : 1;
-    const clearMask = (b.dir === 1 || b.dir === 3)
+    const horizontal = b.angle !== undefined
+      ? Math.abs(Math.cos(b.angle)) >= Math.abs(Math.sin(b.angle))
+      : (b.dir === 1 || b.dir === 3);
+    const clearMask = horizontal
       ? (qx === 0 ? 0b0101 : 0b1010)
       : (qy === 0 ? 0b0011 : 0b1100);
     world.brickMask[ty][tx] &= ~clearMask;
