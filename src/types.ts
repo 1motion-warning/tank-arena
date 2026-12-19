@@ -3,6 +3,7 @@ export type Team = 'player' | 'enemy';
 export type EnemyType = 'normal' | 'fast' | 'heavy';
 export type PowerupType = 'shield' | 'doubleShot' | 'grenade';
 export type Phase = 'menu' | 'playing' | 'paused' | 'levelClear' | 'gameOver';
+export type GameMode = 'campaign' | 'endless' | 'daily';
 
 export interface Tank {
   id: number;

@@ -9,6 +9,33 @@ const canvas = document.getElementById('c');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('找不到 canvas#c');
 
 const game = new Game();
+
+// ===== 模式 / 种子（T-014）=====
+function toSeed(s: string): number {
+  const n = Number(s);
+  if (Number.isFinite(n) && n > 0) return Math.floor(n);
+  let h = 7;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+}
+
+{
+  const p = new URLSearchParams(location.search);
+  const modeParam = p.get('mode');
+  const seedParam = p.get('seed');
+  if (modeParam === 'endless') {
+    game.configure({ mode: 'endless' });
+  } else if (modeParam === 'daily' || seedParam !== null) {
+    const key = seedParam ?? todayKey();
+    game.configure({ mode: 'daily', seed: toSeed(key), dailyKey: key });
+  }
+}
+
 const renderer = new Renderer(canvas);
 const sfx = new Sfx();
 const input = new Input();

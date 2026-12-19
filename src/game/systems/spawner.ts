@@ -1,5 +1,5 @@
 import { makeTank } from '../entities';
-import { ENEMY_STATS, MAX_ENEMIES_ON_SCREEN, SPAWN_INTERVAL, SPAWN_POINTS, TILE } from '../rules';
+import { ENEMY_STATS, MAX_ENEMIES_ON_SCREEN, SPAWN_POINTS, TILE } from '../rules';
 import type { World } from '../world';
 import { canPlace } from './movement';
 
@@ -19,7 +19,14 @@ export function spawnEnemy(world: World): boolean {
     const others = world.enemies.filter(e => e.alive);
     if (world.player.alive) others.push(world.player);
     if (canPlace(world.grid, x, y, others)) {
-      world.enemies.push(makeTank(world.nextId++, 'enemy', x, y, kind, ENEMY_STATS[kind]));
+      const base = ENEMY_STATS[kind];
+      const stats = {
+        speed: base.speed * world.enemySpeedMul,
+        hp: base.hp,
+        fireRate: base.fireRate,
+        bulletSpeed: base.bulletSpeed,
+      };
+      world.enemies.push(makeTank(world.nextId++, 'enemy', x, y, kind, stats));
       world.spawnIndex++;
       return true;
     }
@@ -32,7 +39,7 @@ export function updateSpawner(world: World, dt: number): void {
   if (world.spawnTimer > 0) return;
   if (world.spawnIndex >= world.level.enemyQueue.length) return;
   if (aliveEnemyCount(world) < MAX_ENEMIES_ON_SCREEN && spawnEnemy(world)) {
-    world.spawnTimer = SPAWN_INTERVAL;
+    world.spawnTimer = world.spawnInterval;
   } else {
     world.spawnTimer = 0.3;
   }

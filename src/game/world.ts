@@ -3,7 +3,7 @@ import { EventBus } from '../core/eventbus';
 import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
 import { makeTank } from './entities';
-import { PLAYER_START, PLAYER_STATS, TILE } from './rules';
+import { PLAYER_START, PLAYER_STATS, SPAWN_INTERVAL, TILE } from './rules';
 import { tryMove } from './systems/movement';
 import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
@@ -25,6 +25,8 @@ export interface World {
   shake: number;
   baseDestroyed: boolean;
   doubleShot: number;
+  enemySpeedMul: number;   // 敌人速度倍率（无尽递增）
+  spawnInterval: number;   // 刷怪间隔（秒）
   nextId: number;
   rng: Rng;
   bus: EventBus<GameEvents>;
@@ -49,6 +51,8 @@ export function createWorld(
     shake: 0,
     baseDestroyed: false,
     doubleShot: 0,
+    enemySpeedMul: 1,
+    spawnInterval: SPAWN_INTERVAL,
     nextId: 2,
     rng: new Rng(seed),
     bus,

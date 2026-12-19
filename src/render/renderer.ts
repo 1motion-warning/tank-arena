@@ -49,7 +49,7 @@ export class Renderer {
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     if (game.phase === 'menu') {
-      this.drawMenu();
+      this.drawMenu(game);
       return;
     }
 
@@ -66,7 +66,7 @@ export class Renderer {
   }
 
   /* ============ 菜单页 ============ */
-  private drawMenu(): void {
+  private drawMenu(game: Game): void {
     const ctx = this.ctx;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -80,6 +80,14 @@ export class Renderer {
 
     ctx.font = `500 12px ${FONT}`;
     ctx.fillText('PRESS ENTER TO START', VIEW_W / 2, VIEW_H / 2 + 16);
+
+    if (game.mode !== 'campaign') {
+      ctx.font = `600 11px ${FONT}`;
+      ctx.fillText(
+        game.mode === 'endless' ? 'ENDLESS MODE' : `DAILY CHALLENGE  ${game.dailyKey}`,
+        VIEW_W / 2, VIEW_H / 2 + 42,
+      );
+    }
 
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 9px ${FONT}`;
@@ -109,9 +117,11 @@ export class Renderer {
 
     ctx.textAlign = 'center';
     ctx.font = `600 11px ${FONT}`;
-    const stage = game.world
-      ? `SEASON 01  SMALL MAP  STAGE ${String(game.levelIndex + 1).padStart(2, '0')}`
-      : 'SEASON 01  SMALL MAP  STAGE --';
+    let stage: string;
+    if (!game.world) stage = 'SEASON 01  SMALL MAP  STAGE --';
+    else if (game.mode === 'endless') stage = `ENDLESS  WAVE ${String(game.levelIndex + 1).padStart(2, '0')}`;
+    else if (game.mode === 'daily') stage = `DAILY ${game.dailyKey}  STAGE ${String(game.levelIndex + 1).padStart(2, '0')}`;
+    else stage = `SEASON 01  SMALL MAP  STAGE ${String(game.levelIndex + 1).padStart(2, '0')}`;
     ctx.fillText(stage, VIEW_W / 2 + 20, 26);
 
     ctx.textAlign = 'right';
@@ -473,7 +483,10 @@ export class Renderer {
     ctx.fillText(`LIVES x${Math.max(0, game.lives)}`, VIEW_W - 24, y);
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 10px ${FONT}`;
-    ctx.fillText(`STAGE ${game.levelIndex + 1}/3`, VIEW_W - 24, y + 22);
+    const stageLbl = game.mode === 'endless'
+      ? `WAVE ${game.levelIndex + 1}`
+      : `STAGE ${game.levelIndex + 1}/${game.stageCount}`;
+    ctx.fillText(stageLbl, VIEW_W - 24, y + 22);
     ctx.fillText(`BEST ${String(game.best).padStart(5, '0')}`, VIEW_W - 24, y + 40);
   }
 

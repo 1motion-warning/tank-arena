@@ -1,11 +1,11 @@
-import type { EnemyType, GameEvents, Intent, LevelData, Phase } from '../types';
+import type { EnemyType, GameEvents, GameMode, Intent, LevelData, Phase } from '../types';
 import { EventBus } from '../core/eventbus';
 import { parseLevel } from './level';
 import { createWorld, updateWorld, type World } from './world';
 import { updateParticles } from './systems/fx';
 import { canPlace } from './systems/movement';
 import { killTank } from './systems/combat';
-import { ENEMY_STATS, PLAYER_LIVES, PLAYER_START, RESPAWN_SHIELD, TILE } from './rules';
+import { ENEMY_STATS, PLAYER_LIVES, PLAYER_START, RESPAWN_SHIELD, SPAWN_INTERVAL, TILE } from './rules';
 import level01 from '../data/levels/level01.json';
 import level02 from '../data/levels/level02.json';
 import level03 from '../data/levels/level03.json';
@@ -13,16 +13,25 @@ import level04 from '../data/levels/level04.json';
 import level05 from '../data/levels/level05.json';
 import level06 from '../data/levels/level06.json';
 
-// 保留 T-013 的 6 关注册（dsh 原码为 3 关，若原样替换会丢失关卡 4-6）
-const LEVEL_FILES = [level01, level02, level03, level04, level05, level06] as unknown as LevelData[];
+const LEVEL_FILES = [
+  level01, level02, level03, level04, level05, level06,
+] as unknown as LevelData[];
 
-const RESPAWN_DELAY = 0.8;       // 死亡后延迟复活（秒）
-const RESPAWN_RETRY = 0.25;      // 出生点被占时的重试间隔
-const RESPAWN_CLEAR_AFTER = 1.5; // 累计等待这么久仍被占 → 清掉占位敌人
+const RESPAWN_DELAY = 0.8;
+const RESPAWN_RETRY = 0.25;
+const RESPAWN_CLEAR_AFTER = 1.5;
+
+const ENDLESS_EXTRA_RATIO = 0.5;   // 每轮敌人队列 +50%
+const ENDLESS_SPEED_STEP = 0.15;   // 每轮敌人速度 +15%
+const ENDLESS_SPAWN_STEP = 0.15;   // 每轮刷怪间隔 -0.15s
+const ENDLESS_MIN_SPAWN = 1.0;
 
 export class Game {
   readonly bus = new EventBus<GameEvents>();
   phase: Phase = 'menu';
+  mode: GameMode = 'campaign';
+  seed: number | null = null;
+  dailyKey = '';
   levelIndex = 0;
   score = 0;
   best = 0;
@@ -46,6 +55,19 @@ export class Game {
     });
   }
 
+  get stageCount(): number { return LEVEL_FILES.length; }
+
+  /** 模式 / 种子由 main.ts 从 URL 读入后调用（T-014） */
+  configure(opts: { mode?: GameMode; seed?: number; dailyKey?: string }): void {
+    if (opts.mode) this.mode = opts.mode;
+    if (opts.seed !== undefined) this.seed = opts.seed;
+    if (opts.dailyKey !== undefined) this.dailyKey = opts.dailyKey;
+  }
+
+  private worldSeed(i: number): number {
+    return this.seed !== null ? this.seed + i : Date.now();
+  }
+
   start(): void {
     this.score = 0;
     this.lives = PLAYER_LIVES;
@@ -60,14 +82,38 @@ export class Game {
   }
 
   loadLevel(i: number): void {
-    const data = LEVEL_FILES[i % LEVEL_FILES.length];
-    this.world = createWorld(parseLevel(data), this.bus);
+    const base = LEVEL_FILES[i % LEVEL_FILES.length];
+    const parsed = parseLevel(base);
+    const cycle = Math.floor(i / LEVEL_FILES.length);
+
+    // 无尽：第二轮起敌人队列 +50%/轮（追加 normal/fast/heavy 混合）
+    if (this.mode === 'endless' && cycle > 0) {
+      const extra = Math.ceil(parsed.enemyQueue.length * ENDLESS_EXTRA_RATIO * cycle);
+      for (let k = 0; k < extra; k++) {
+        parsed.enemyQueue.push(k % 3 === 2 ? 'heavy' : k % 2 === 0 ? 'normal' : 'fast');
+      }
+    }
+
+    const world = createWorld(parsed, this.bus, this.worldSeed(i));
+
+    // 无尽：速度与刷怪节奏随轮次加难
+    if (this.mode === 'endless' && cycle > 0) {
+      world.enemySpeedMul = 1 + cycle * ENDLESS_SPEED_STEP;
+      world.spawnInterval = Math.max(ENDLESS_MIN_SPAWN, SPAWN_INTERVAL - cycle * ENDLESS_SPAWN_STEP);
+    }
+
+    this.world = world;
     this.levelIndex = i;
     this.respawnTimer = 0;
     this.respawnWait = 0;
   }
 
   nextLevel(): void {
+    if (this.mode === 'endless') {
+      this.loadLevel(this.levelIndex + 1);
+      this.phase = 'playing';
+      return;
+    }
     if (this.levelIndex + 1 >= LEVEL_FILES.length) {
       this.won = true;
       this.phase = 'gameOver';
@@ -97,7 +143,6 @@ export class Game {
 
       if (!w.player.alive && this.lives > 0) {
         if (this.respawnTimer <= 0) {
-          // 刚被击毁：扣命并进入延迟复活
           this.lives--;
           this.respawnWait = 0;
           if (this.lives <= 0) {
@@ -122,7 +167,6 @@ export class Game {
     return w.spawnIndex >= w.level.enemyQueue.length && w.enemies.every(e => !e.alive);
   }
 
-  /** 延迟复活：出生点被占则重试；累计超时后清掉占位敌人再复活 */
   private updateRespawn(dt: number, w: World): void {
     this.respawnTimer -= dt;
     if (this.respawnTimer > 0) return;
