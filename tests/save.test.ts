@@ -61,7 +61,7 @@ describe('best score persistence', () => {
     const w = g.world!;
     const e = makeTank(601, 'enemy', 0, 0, 'normal', ENEMY_STATS.normal);
     w.enemies.push(e);
-    const bullet: Bullet = { id: 901, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true };
+    const bullet: Bullet = { id: 901, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true, dmg: 999 };
     expect(hitTank(w, bullet)).toBe(true);
 
     // 单杀 100 分远低于 5000，best 不变且不写盘
@@ -73,7 +73,7 @@ describe('best score persistence', () => {
     g.score = 4999;
     const e2 = makeTank(602, 'enemy', 0, 0, 'normal', ENEMY_STATS.normal);
     w.enemies.push(e2);
-    const bullet2: Bullet = { id: 902, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true };
+    const bullet2: Bullet = { id: 902, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true, dmg: 999 };
     expect(hitTank(w, bullet2)).toBe(true);
     expect(g.best).toBe(5099);
     expect(s.getItem(BEST_STORAGE_KEY)).toBe('5099');

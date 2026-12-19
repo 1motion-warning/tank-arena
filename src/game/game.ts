@@ -109,6 +109,10 @@ export class Game {
     this.levelIndex = i;
     this.respawnTimer = 0;
     this.respawnWait = 0;
+
+    // 换关保留玩家等级，并回满血
+    this.applyPlayerLevel();
+    world.player.hp = world.player.maxHp;
   }
 
   nextLevel(): void {

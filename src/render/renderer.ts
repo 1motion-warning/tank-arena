@@ -587,10 +587,16 @@ export class Renderer {
       ctx.fillText(it.label, x + 36, y + 30);
     }
 
+    const pl = game.world?.player;
     ctx.textAlign = 'right';
     ctx.fillStyle = INK;
     ctx.font = `700 12px ${FONT}`;
-    ctx.fillText(`LIVES x${Math.max(0, game.lives)}`, VIEW_W - 24, y);
+    if (pl) {
+      ctx.fillText(`HP ${Math.max(0, Math.ceil(pl.hp))}/${pl.maxHp}`, VIEW_W - 24, y - 20);
+      ctx.fillText(`LV ${pl.level}  ·  LIVES x${Math.max(0, game.lives)}`, VIEW_W - 24, y);
+    } else {
+      ctx.fillText(`LIVES x${Math.max(0, game.lives)}`, VIEW_W - 24, y);
+    }
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 10px ${FONT}`;
     const stageLbl = game.mode === 'endless'

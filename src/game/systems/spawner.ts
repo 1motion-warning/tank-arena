@@ -20,6 +20,7 @@ export function spawnEnemy(world: World): boolean {
     if (world.player.alive) others.push(world.player);
     if (canPlace(world.grid, x, y, others)) {
       const stats = tankStats(kind, world.enemyLevel);
+      stats.speed *= world.enemySpeedMul;   // 无尽每轮 +15% 速度
       world.enemies.push(makeTank(world.nextId++, 'enemy', x, y, kind, stats, { level: world.enemyLevel }));
       world.spawnIndex++;
       return true;
