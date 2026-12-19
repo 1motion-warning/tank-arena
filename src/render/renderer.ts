@@ -9,6 +9,7 @@ import {
 import {
   FIELD_X, FIELD_Y, FIRE_BTN, FONT, INK, INK_SOFT, JOY, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SCORE_Y, SKILL_TILE, STYLE,
   APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer, THEME_PALETTE, THEME_NAMES,
+  MENU_ITEM, LEVEL_CARD, LEVEL_EXTRA_BTN,
 } from './theme';
 import { touchUi } from '../core/input';
 import { isHiddenFrom, nearHidden } from '../game/systems/visibility';
@@ -51,15 +52,11 @@ export class Renderer {
     ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    if (game.phase === 'menu') {
-      this.drawMenu(game);
-      return;
-    }
-
-    if (game.phase === 'roleSelect') {
-      this.drawRoleSelect(game);
-      return;
-    }
+    if (game.phase === 'menu') { this.drawMenu(game); return; }
+    if (game.phase === 'roleSelect') { this.drawRoleSelect(game); return; }
+    if (game.phase === 'levelSelect') { this.drawLevelSelect(game); return; }
+    if (game.phase === 'board') { this.drawBoard(game); return; }
+    if (game.phase === 'about') { this.drawAbout(); return; }
 
     this.drawHeader(game);
     if (game.world) {
@@ -88,95 +85,41 @@ export class Renderer {
       ctx.fillText(t, VIEW_W / 2, y);
     };
 
-    center('SEASON 01  ·  SMALL MAP  ·  SINGLE PLAYER', 46, `600 10px ${FONT}`, INK_SOFT);
+    center('TANK ARENA  ·  v2.0', 42, `600 10px ${FONT}`, INK_SOFT);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(380, 62);
-    ctx.lineTo(580, 62);
+    ctx.moveTo(380, 58);
+    ctx.lineTo(580, 58);
     ctx.stroke();
 
-    center('TANK ARENA', 176, `700 60px ${FONT}`, INK);
-    center('2D TANK BATTLE  ·  CANVAS EDITION', 232, `500 11px ${FONT}`, INK_SOFT);
+    center('TANK ARENA', 130, `700 52px ${FONT}`, INK);
+    center('2D TANK BATTLE  ·  CANVAS EDITION', 176, `500 10px ${FONT}`, INK_SOFT);
 
-    if (game.mode !== 'campaign') {
-      center(
-        game.mode === 'endless' ? 'ENDLESS MODE' : `DAILY CHALLENGE  ${game.dailyKey}`,
-        258, `700 12px ${FONT}`, INK,
-      );
+    const items = game.menuItems();
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const y = MENU_ITEM.y0 + i * (MENU_ITEM.h + MENU_ITEM.gap);
+      const selected = i === game.menuIndex;
+
+      ctx.fillStyle = selected && it.enabled ? INK : PAPER;
+      ctx.fillRect(MENU_ITEM.x, y, MENU_ITEM.w, MENU_ITEM.h);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = selected ? 3 : 1.5;
+      ctx.strokeRect(MENU_ITEM.x, y, MENU_ITEM.w, MENU_ITEM.h);
+
+      ctx.fillStyle = !it.enabled ? INK_SOFT : selected ? PAPER : INK;
+      ctx.font = `700 14px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(it.label, MENU_ITEM.x + MENU_ITEM.w / 2, y + MENU_ITEM.h / 2 + 1);
     }
-
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(360, 282, 240, 44);
-    center(
-      isCoarsePointer() ? 'TAP TO START' : 'PRESS ENTER TO START',
-      304, `700 13px ${FONT}`, INK,
-    );
 
     const roleDef = ROLES[game.role];
     const alias = roleDef.alias ? ` · ${roleDef.alias}` : '';
-    center(`ROLE  ${roleDef.name}${alias}    R  ${SKILLS[roleDef.skill].name}`, 344, `600 10px ${FONT}`, INK_SOFT);
-    center('C  CHANGE ROLE', 362, `500 9px ${FONT}`, INK_SOFT);
-
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillStyle = INK;
-    ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('CONTROLS', 300, 400);
-
-    const controls: Array<[string, string]> = [
-      ['WASD / ARROWS', 'MOVE'],
-      ['SPACE', 'FIRE'],
-      ['P', 'PAUSE'],
-      ['M', 'MUTE'],
-      ['[  ]', 'VOLUME'],
-    ];
-    ctx.font = `500 9px ${FONT}`;
-    let cy = 424;
-    for (const [key, act] of controls) {
-      ctx.fillStyle = INK;
-      ctx.textAlign = 'left';
-      ctx.fillText(key, 300, cy);
-      ctx.fillStyle = INK_SOFT;
-      ctx.textAlign = 'right';
-      ctx.fillText(act, 470, cy);
-      cy += 20;
-    }
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = INK;
-    ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('ROLE', 560, 400);
-
-    const roleRows: Array<[string, string]> = [
-      ['NAME', roleDef.name],
-      ['ALIAS', roleDef.alias || '--'],
-      ['SKILL', SKILLS[roleDef.skill].name],
-      ['PASSIVE', roleDef.passive],
-    ];
-    ctx.font = `500 9px ${FONT}`;
-    let ry = 424;
-    for (const [k, v] of roleRows) {
-      ctx.fillStyle = INK_SOFT;
-      ctx.textAlign = 'left';
-      ctx.fillText(k, 560, ry);
-      ctx.fillStyle = INK;
-      ctx.textAlign = 'right';
-      ctx.fillText(v, 730, ry);
-      ry += 20;
-    }
-
-    if (isCoarsePointer()) {
-      center('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', 540, `500 9px ${FONT}`, INK_SOFT);
-    }
-
-    center(`BEST  ${String(game.best).padStart(5, '0')}`, 580, `700 13px ${FONT}`, INK);
-    ctx.fillStyle = INK_SOFT;
-    ctx.font = `500 8px ${FONT}`;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('v2.0', 936, 616);
+    center(`ROLE  ${roleDef.name}${alias}    R  ${SKILLS[roleDef.skill].name}`, 520, `600 10px ${FONT}`, INK_SOFT);
+    center('↑↓  SELECT  ·  ENTER  CONFIRM  ·  C  ROLE  ·  ESC  BACK', 546, `500 9px ${FONT}`, INK_SOFT);
+    center(`BEST  ${String(game.meta.best).padStart(5, '0')}`, 586, `700 13px ${FONT}`, INK);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -261,6 +204,177 @@ export class Renderer {
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 10px ${FONT}`;
     ctx.fillText('ENTER 确认   ·   ESC 返回', VIEW_W / 2, 574);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  private drawLevelSelect(game: Game): void {
+    const ctx = this.ctx;
+
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText('STAGE SELECT', VIEW_W / 2, 52);
+
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `500 10px ${FONT}`;
+    ctx.fillText('← → ↑ ↓  MOVE      ENTER  PLAY      ESC  BACK', VIEW_W / 2, 82);
+
+    for (let i = 0; i < game.stageCount; i++) {
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const x = LEVEL_CARD.x0 + col * (LEVEL_CARD.w + LEVEL_CARD.gap);
+      const y = LEVEL_CARD.y0 + row * (LEVEL_CARD.h + LEVEL_CARD.rowGap);
+      const selected = i === game.levelCursor;
+      const locked = i > game.meta.unlocked;
+      const cleared = game.meta.cleared.includes(i);
+
+      ctx.fillStyle = locked ? '#e8e8e4' : PAPER;
+      ctx.fillRect(x, y, LEVEL_CARD.w, LEVEL_CARD.h);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = selected ? 3 : 1.5;
+      ctx.strokeRect(x, y, LEVEL_CARD.w, LEVEL_CARD.h);
+
+      ctx.fillStyle = locked ? INK_SOFT : INK;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = `700 18px ${FONT}`;
+      ctx.fillText(`STAGE ${String(i + 1).padStart(2, '0')}`, x + 14, y + 14);
+
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = `500 9px ${FONT}`;
+      ctx.fillText(THEME_NAMES[game.levelTheme(i)], x + 14, y + 42);
+
+      if (locked) {
+        const lx = x + LEVEL_CARD.w / 2;
+        const ly = y + 96;
+        ctx.strokeStyle = INK_SOFT;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(lx, ly - 10, 10, Math.PI, 0);
+        ctx.stroke();
+        ctx.fillStyle = INK_SOFT;
+        ctx.fillRect(lx - 14, ly - 10, 28, 22);
+        ctx.fillStyle = PAPER;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (cleared) {
+        ctx.fillStyle = TANK_COLORS.player;
+        ctx.font = `700 12px ${FONT}`;
+        ctx.textAlign = 'center';
+        ctx.fillText('CLEARED', x + LEVEL_CARD.w / 2, y + LEVEL_CARD.h - 32);
+      }
+    }
+
+    const btns: Array<[string, { x: number; y: number; w: number; h: number }]> = [
+      ['ENDLESS', LEVEL_EXTRA_BTN.endless],
+      ['DAILY', LEVEL_EXTRA_BTN.daily],
+    ];
+    for (const [label, b] of btns) {
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = INK;
+      ctx.font = `700 12px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+    }
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  private drawBoard(game: Game): void {
+    const ctx = this.ctx;
+
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText('LEADERBOARD', VIEW_W / 2, 52);
+
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `500 10px ${FONT}`;
+    ctx.fillText('ENTER / ESC  BACK', VIEW_W / 2, 82);
+
+    const drawList = (title: string, scores: number[], x: number): void => {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, 120, 380, 320);
+
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = `700 14px ${FONT}`;
+      ctx.fillText(title, x + 16, 136);
+
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 12, 164);
+      ctx.lineTo(x + 368, 164);
+      ctx.stroke();
+
+      for (let i = 0; i < 5; i++) {
+        const y = 186 + i * 44;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = INK_SOFT;
+        ctx.font = `700 12px ${FONT}`;
+        ctx.fillText(`#${i + 1}`, x + 16, y);
+
+        ctx.fillStyle = i < scores.length ? INK : INK_SOFT;
+        ctx.font = `700 18px ${FONT}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(i < scores.length ? String(scores[i]).padStart(5, '0') : '-----', x + 364, y - 2);
+      }
+    };
+
+    drawList('TODAY', game.meta.board.today.scores, 90);
+    drawList('ALL TIME', game.meta.board.allTime, 490);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  private drawAbout(): void {
+    const ctx = this.ctx;
+
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText('ABOUT', VIEW_W / 2, 64);
+
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `500 12px ${FONT}`;
+    const lines = [
+      'TANK ARENA  ·  v2.0',
+      'A 2D tank battle built with TypeScript + Canvas.',
+      '',
+      'MODES    CAMPAIGN  ·  ENDLESS  ·  DAILY',
+      'ROLES    GALE · BASTION · THE EYE · ZEUS · SAPPER · FROZE',
+      '',
+      'CONTROLS  WASD/Arrows move · Space fire · R skill · P pause',
+      '          Mouse aim · Touch joystick (left) + FIRE (right)',
+      '',
+      '（关于我们的内容待补充）',
+    ];
+    let y = 130;
+    for (const ln of lines) {
+      ctx.fillText(ln, VIEW_W / 2, y);
+      y += 28;
+    }
+
+    ctx.fillStyle = INK;
+    ctx.font = `600 11px ${FONT}`;
+    ctx.fillText('ENTER / ESC  BACK', VIEW_W / 2, 520);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';

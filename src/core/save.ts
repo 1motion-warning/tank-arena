@@ -1,5 +1,6 @@
 /** 最高分持久化：localStorage 读写，node / 隐私模式下安全降级。 */
 import type { Game } from '../game/game';
+import type { GameMode, MetaSave, RoleId } from '../types';
 
 export const BEST_STORAGE_KEY = 'tank-arena.best.v1';
 
@@ -51,4 +52,88 @@ export function attachBestPersistence(game: Game): () => void {
       lastSaved = game.best;
     }
   });
+}
+
+/* ============ 存档 v3（T-036） ============ */
+
+export const META_KEY = 'tank-arena.save.v3';
+const TOP_N = 5;
+
+export function todayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function freshMeta(): MetaSave {
+  return {
+    version: 3,
+    best: 0,
+    started: false,
+    lastRole: 'gale',
+    lastMode: 'campaign',
+    lastLevel: 0,
+    unlocked: 0,
+    cleared: [],
+    board: { today: { date: todayKey(), scores: [] }, allTime: [] },
+  };
+}
+
+export function loadMeta(): MetaSave {
+  const s = storage();
+  if (!s) return freshMeta();
+  try {
+    const raw = s.getItem(META_KEY);
+    if (!raw) {
+      const m = freshMeta();
+      m.best = loadBest();
+      return m;
+    }
+    const p = JSON.parse(raw) as Partial<MetaSave>;
+    const m = freshMeta();
+    if (typeof p.best === 'number') m.best = Math.max(0, Math.floor(p.best));
+    if (typeof p.started === 'boolean') m.started = p.started;
+    if (p.lastRole) m.lastRole = p.lastRole as RoleId;
+    if (p.lastMode) m.lastMode = p.lastMode as GameMode;
+    if (typeof p.lastLevel === 'number') m.lastLevel = Math.max(0, Math.floor(p.lastLevel));
+    if (typeof p.unlocked === 'number') m.unlocked = Math.max(0, Math.floor(p.unlocked));
+    if (Array.isArray(p.cleared)) m.cleared = p.cleared.filter(n => typeof n === 'number');
+    if (p.board) {
+      if (Array.isArray(p.board.allTime)) {
+        m.board.allTime = p.board.allTime.filter(n => typeof n === 'number').sort((a, b) => b - a).slice(0, TOP_N);
+      }
+      const t = p.board.today;
+      if (t && t.date === todayKey() && Array.isArray(t.scores)) {
+        m.board.today = { date: t.date, scores: t.scores.filter(n => typeof n === 'number').sort((a, b) => b - a).slice(0, TOP_N) };
+      }
+    }
+    return m;
+  } catch {
+    return freshMeta();
+  }
+}
+
+export function saveMeta(m: MetaSave): void {
+  const s = storage();
+  if (!s) return;
+  try { s.setItem(META_KEY, JSON.stringify(m)); } catch { /* ignore */ }
+}
+
+export function markCleared(m: MetaSave, level: number): void {
+  if (!m.cleared.includes(level)) m.cleared.push(level);
+  if (level + 1 > m.unlocked) m.unlocked = Math.min(5, level + 1);
+}
+
+export function submitScore(m: MetaSave, score: number, _mode: GameMode, _level: number): void {
+  const v = Math.max(0, Math.floor(score));
+  if (v > m.best) m.best = v;
+  const key = todayKey();
+  if (m.board.today.date !== key) m.board.today = { date: key, scores: [] };
+  if (v > 0) {
+    m.board.today.scores.push(v);
+    m.board.today.scores.sort((a, b) => b - a);
+    m.board.today.scores = m.board.today.scores.slice(0, TOP_N);
+    m.board.allTime.push(v);
+    m.board.allTime.sort((a, b) => b - a);
+    m.board.allTime = m.board.allTime.slice(0, TOP_N);
+  }
 }

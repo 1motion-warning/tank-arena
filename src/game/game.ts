@@ -1,5 +1,6 @@
-import type { EnemyType, GameEvents, GameMode, Intent, LevelData, Phase, RoleId } from '../types';
+import type { EnemyType, GameEvents, GameMode, Intent, LevelData, MetaSave, Phase, RoleId, ThemeId } from '../types';
 import { EventBus } from '../core/eventbus';
+import { loadMeta, saveMeta, todayKey } from '../core/save';
 import { parseLevel } from './level';
 import { createWorld, updateWorld, type World } from './world';
 import { updateParticles } from './systems/fx';
@@ -27,6 +28,8 @@ const ENDLESS_SPEED_STEP = 0.15;
 const ENDLESS_SPAWN_STEP = 0.15;
 const ENDLESS_MIN_SPAWN = 1.0;
 
+const ZERO_KILLS: Record<EnemyType, number> = { normal: 0, fast: 0, heavy: 0, turret: 0, sniper: 0, bomber: 0 };
+
 export class Game {
   readonly bus = new EventBus<GameEvents>();
   phase: Phase = 'menu';
@@ -35,19 +38,23 @@ export class Game {
   dailyKey = '';
   role: RoleId = 'gale';
   roleCursor = 0;
+  menuIndex = 0;
+  levelCursor = 0;
+  meta: MetaSave;
   levelIndex = 0;
   score = 0;
   best = 0;
   lives = PLAYER_LIVES;
   won = false;
   time = 0;
-  kills: Record<EnemyType, number> = { normal: 0, fast: 0, heavy: 0, turret: 0, sniper: 0, bomber: 0 };
+  kills: Record<EnemyType, number> = { ...ZERO_KILLS };
   world: World | null = null;
 
   private respawnTimer = 0;
   private respawnWait = 0;
 
   constructor() {
+    this.meta = loadMeta();
     this.bus.on('tank:destroyed', (p) => {
       if (p.team === 'enemy') {
         const kind = p.kind as EnemyType;
@@ -60,6 +67,7 @@ export class Game {
   }
 
   get stageCount(): number { return LEVEL_FILES.length; }
+  levelTheme(i: number): ThemeId { return (LEVEL_FILES[i % LEVEL_FILES.length].theme ?? 'beach') as ThemeId; }
 
   configure(opts: { mode?: GameMode; seed?: number; dailyKey?: string }): void {
     if (opts.mode) this.mode = opts.mode;
@@ -67,45 +75,124 @@ export class Game {
     if (opts.dailyKey !== undefined) this.dailyKey = opts.dailyKey;
   }
 
-  /* ---- 角色选择窗（T-031） ---- */
+  /* ============ 菜单（T-036） ============ */
+  menuItems(): Array<{ id: 'continue' | 'solo' | 'coop' | 'board' | 'about'; label: string; enabled: boolean }> {
+    const last = this.meta.lastLevel + 1;
+    return [
+      { id: 'continue', label: this.meta.started ? `CONTINUE  ·  STAGE ${String(last).padStart(2, '0')}` : 'CONTINUE  ·  NO SAVE', enabled: this.meta.started },
+      { id: 'solo', label: 'SOLO  ·  STAGE SELECT', enabled: true },
+      { id: 'coop', label: 'COOP  ·  SOON', enabled: false },
+      { id: 'board', label: 'LEADERBOARD', enabled: true },
+      { id: 'about', label: 'ABOUT', enabled: true },
+    ];
+  }
+
+  nav(dy: number, dx: number): void {
+    if (this.phase === 'menu') {
+      const n = this.menuItems().length;
+      this.menuIndex = (this.menuIndex + dy + n) % n;
+    } else if (this.phase === 'levelSelect') {
+      let col = this.levelCursor % 3;
+      let row = Math.floor(this.levelCursor / 3);
+      col = Math.max(0, Math.min(2, col + dx));
+      row = Math.max(0, Math.min(1, row + dy));
+      this.levelCursor = row * 3 + col;
+    } else if (this.phase === 'roleSelect') {
+      this.moveRoleCursor(dx + dy);
+    }
+  }
+
+  back(): void {
+    if (this.phase === 'roleSelect' || this.phase === 'levelSelect' || this.phase === 'board' || this.phase === 'about') {
+      this.phase = 'menu';
+    }
+  }
+
+  activateMenu(): void {
+    if (this.phase !== 'menu') return;
+    const item = this.menuItems()[this.menuIndex];
+    if (!item || !item.enabled) return;
+    if (item.id === 'continue') this.continueLast();
+    else if (item.id === 'solo') this.openLevelSelect();
+    else if (item.id === 'board') this.phase = 'board';
+    else if (item.id === 'about') this.phase = 'about';
+  }
+
+  openLevelSelect(): void {
+    if (this.phase !== 'menu') return;
+    this.phase = 'levelSelect';
+    this.levelCursor = Math.max(0, Math.min(5, this.meta.lastLevel));
+  }
+
+  selectLevel(): void {
+    if (this.phase !== 'levelSelect') return;
+    if (this.levelCursor > this.meta.unlocked) return;
+    this.startLevel(this.levelCursor, 'campaign');
+  }
+
+  startEndless(): void {
+    this.startLevel(0, 'endless');
+  }
+
+  startDaily(): void {
+    const key = todayKey();
+    this.configure({ mode: 'daily', seed: Number(key) || 1, dailyKey: key });
+    this.startLevel(0, 'daily');
+  }
+
+  /* ============ 角色选择窗（T-031） ============ */
   openRoleSelect(): void {
     if (this.phase === 'menu') {
       this.roleCursor = Math.max(0, ROLE_IDS.indexOf(this.role));
       this.phase = 'roleSelect';
     }
   }
-
   moveRoleCursor(delta: number): void {
     if (this.phase !== 'roleSelect') return;
     const n = ROLE_IDS.length;
     this.roleCursor = (this.roleCursor + delta + n) % n;
   }
-
   confirmRole(): void {
     if (this.phase !== 'roleSelect') return;
     this.role = ROLE_IDS[this.roleCursor];
     this.phase = 'menu';
   }
 
-  cancelRoleSelect(): void {
-    if (this.phase === 'roleSelect') this.phase = 'menu';
-  }
-
   private worldSeed(i: number): number {
     return this.seed !== null ? this.seed + i : Date.now();
   }
 
+  /* ============ 开局 ============ */
+  /** 旧入口：按当前 mode 从第 1 关开始（测试与外部调用） */
   start(): void {
     this.score = 0;
     this.lives = PLAYER_LIVES;
     this.levelIndex = 0;
     this.won = false;
     this.time = 0;
-    this.kills = { normal: 0, fast: 0, heavy: 0, turret: 0, sniper: 0, bomber: 0 };
+    this.kills = { ...ZERO_KILLS };
     this.respawnTimer = 0;
     this.respawnWait = 0;
     this.loadLevel(0);
     this.phase = 'playing';
+  }
+
+  /** 从指定关卡开始（菜单流程） */
+  startLevel(i: number, mode: GameMode = 'campaign'): void {
+    this.mode = mode;
+    if (mode !== 'daily') this.seed = null;
+    this.start();
+    if (i !== 0) this.loadLevel(i);
+    this.meta.started = true;
+    this.meta.lastRole = this.role;
+    this.meta.lastMode = this.mode;
+    this.meta.lastLevel = i;
+    saveMeta(this.meta);
+  }
+
+  continueLast(): void {
+    this.role = this.meta.lastRole;
+    this.startLevel(this.meta.lastLevel, this.meta.lastMode);
   }
 
   loadLevel(i: number): void {
@@ -123,7 +210,6 @@ export class Game {
 
     const world = createWorld(parsed, this.bus, this.worldSeed(i), this.role);
 
-    // 难度曲线（T-030b）
     world.enemyLevel = 1 + Math.floor(idx / 2) + cycle;
     world.spawnInterval = Math.max(
       ENDLESS_MIN_SPAWN,
@@ -151,17 +237,25 @@ export class Game {
     }
     if (this.levelIndex + 1 >= LEVEL_FILES.length) {
       this.won = true;
-      this.phase = 'gameOver';
+      this.endRun();
       return;
     }
     this.loadLevel(this.levelIndex + 1);
     this.phase = 'playing';
   }
 
+  private endRun(): void {
+    this.phase = 'gameOver';
+    this.bus.emit('game:over', { score: this.score, mode: this.mode, level: this.levelIndex });
+  }
+
   confirm(): void {
+    if (this.phase === 'menu') { this.activateMenu(); return; }
+    if (this.phase === 'levelSelect') { this.selectLevel(); return; }
+    if (this.phase === 'board' || this.phase === 'about') { this.phase = 'menu'; return; }
     if (this.phase === 'roleSelect') { this.confirmRole(); return; }
-    if (this.phase === 'menu' || this.phase === 'gameOver') this.start();
-    else if (this.phase === 'levelClear') this.nextLevel();
+    if (this.phase === 'gameOver') { this.phase = 'menu'; this.menuIndex = 0; return; }
+    if (this.phase === 'levelClear') { this.nextLevel(); return; }
   }
 
   togglePause(): void {
@@ -169,7 +263,6 @@ export class Game {
     else if (this.phase === 'paused') this.phase = 'playing';
   }
 
-  /** 技能输入（R） */
   requestSkill(): void {
     if (this.world && this.phase === 'playing') this.world.pendingSkill = true;
   }
@@ -187,7 +280,7 @@ export class Game {
           this.lives--;
           this.respawnWait = 0;
           if (this.lives <= 0) {
-            this.phase = 'gameOver';
+            this.endRun();
           } else {
             this.respawnTimer = RESPAWN_DELAY;
           }
@@ -195,9 +288,10 @@ export class Game {
           this.updateRespawn(dt, w);
         }
       } else if (w.baseDestroyed) {
-        this.phase = 'gameOver';
+        this.endRun();
       } else if (this.isLevelClear(w)) {
         this.phase = 'levelClear';
+        this.bus.emit('level:clear', { level: this.levelIndex });
       }
     } else {
       updateParticles(w, dt);

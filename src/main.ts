@@ -3,8 +3,11 @@ import { Renderer } from './render/renderer';
 import { Sfx } from './audio/audio';
 import { Input, inRect, toLogicalPoint } from './core/input';
 import { startLoop } from './core/loop';
-import { attachBestPersistence } from './core/save';
-import { MENU_ROLE_BTN, PAUSE_BTN, SKILL_TILE, isCoarsePointer, roleIndexAt } from './render/theme';
+import { attachBestPersistence, markCleared, saveMeta, submitScore } from './core/save';
+import {
+  LEVEL_EXTRA_BTN, MENU_ROLE_BTN, PAUSE_BTN, SKILL_TILE, isCoarsePointer,
+  levelCardAt, menuItemAt, roleIndexAt,
+} from './render/theme';
 
 const canvas = document.getElementById('c');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('找不到 canvas#c');
@@ -59,7 +62,8 @@ canvas.addEventListener('pointerdown', (e) => {
 
   if (game.phase === 'menu') {
     if (inRect(MENU_ROLE_BTN, p.x, p.y)) { game.openRoleSelect(); return; }
-    game.confirm();
+    const idx = menuItemAt(p.x, p.y);
+    if (idx >= 0) { game.menuIndex = idx; game.activateMenu(); }
     return;
   }
 
@@ -69,6 +73,16 @@ canvas.addEventListener('pointerdown', (e) => {
     game.confirmRole();
     return;
   }
+
+  if (game.phase === 'levelSelect') {
+    const idx = levelCardAt(p.x, p.y);
+    if (idx >= 0) { game.levelCursor = idx; game.selectLevel(); return; }
+    if (inRect(LEVEL_EXTRA_BTN.endless, p.x, p.y)) { game.startEndless(); return; }
+    if (inRect(LEVEL_EXTRA_BTN.daily, p.x, p.y)) { game.startDaily(); return; }
+    return;
+  }
+
+  if (game.phase === 'board' || game.phase === 'about') { game.back(); return; }
 
   if (game.phase === 'levelClear' || game.phase === 'gameOver') game.confirm();
   else if (game.phase === 'paused') game.togglePause();
@@ -85,15 +99,24 @@ document.addEventListener('visibilitychange', () => {
 
 attachBestPersistence(game);
 
+game.bus.on('level:clear', (p) => { markCleared(game.meta, p.level); saveMeta(game.meta); });
+game.bus.on('game:over', (p) => {
+  submitScore(game.meta, p.score, p.mode, p.level);
+  game.best = Math.max(game.best, game.meta.best);
+  saveMeta(game.meta);
+});
+
 input.onKeyDown((k) => {
   sfx.unlock();
   if (k === 'enter') game.confirm();
   else if (k === 'p') game.togglePause();
   else if (k === 'r') game.requestSkill();
   else if (k === 'c') game.openRoleSelect();
-  else if (k === 'escape') game.cancelRoleSelect();
-  else if (k === 'arrowleft' || k === 'a') { if (game.phase === 'roleSelect') game.moveRoleCursor(-1); }
-  else if (k === 'arrowright' || k === 'd') { if (game.phase === 'roleSelect') game.moveRoleCursor(1); }
+  else if (k === 'escape') game.back();
+  else if (k === 'arrowup' || k === 'w') game.nav(-1, 0);
+  else if (k === 'arrowdown' || k === 's') game.nav(1, 0);
+  else if (k === 'arrowleft' || k === 'a') game.nav(0, -1);
+  else if (k === 'arrowright' || k === 'd') game.nav(0, 1);
 });
 window.addEventListener('pointerdown', () => sfx.unlock());
 
