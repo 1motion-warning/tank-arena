@@ -48,6 +48,10 @@ export interface World {
   slowTimer: number;
   slowMul: number;
   pendingSkill: boolean;
+  player2: Tank | null;
+  skillCd2: number;
+  dashTimer2: number;
+  pendingSkill2: boolean;
   nextId: number;
   rng: Rng;
   bus: EventBus<GameEvents>;
@@ -91,34 +95,64 @@ export function createWorld(
     slowTimer: 0,
     slowMul: 1,
     pendingSkill: false,
+    player2: null,
+    skillCd2: 0,
+    dashTimer2: 0,
+    pendingSkill2: false,
     nextId: 2,
     rng: new Rng(seed),
     bus,
   };
 }
 
-export function updateWorld(world: World, dt: number, intent: Intent): void {
+export function updateWorld(world: World, dt: number, intent: Intent, intent2?: Intent | null): void {
   if (world.pendingSkill) {
-    useSkill(world);
+    useSkill(world, world.player, 1);
     world.pendingSkill = false;
+  }
+  if (world.pendingSkill2 && world.player2) {
+    useSkill(world, world.player2, 2);
+    world.pendingSkill2 = false;
   }
 
   const p = world.player;
   if (p.alive) {
     p.cd -= dt;
     if (p.shield > 0) p.shield -= dt;
+
     const aimTarget = aimTargetAngle(world, p, intent);
-    if (aimTarget !== null) {
-      p.aim = turnToward(p.aim ?? aimTarget, aimTarget, AIM_TURN_RATE * dt);
-    }
+    if (aimTarget !== null) p.aim = turnToward(p.aim ?? aimTarget, aimTarget, AIM_TURN_RATE * dt);
+
     if (intent.moveDir !== null) {
       const baseSpeed = p.speed;
       const mul = terrainSpeedMul(world, p) * (world.dashTimer > 0 ? DASH_SPEED_MUL : 1);
       p.speed = baseSpeed * mul;
-      tryMove(world.grid, p, intent.moveDir, dt, world.enemies);
+      const others = world.enemies.slice();
+      if (world.player2 && world.player2.alive) others.push(world.player2);
+      tryMove(world.grid, p, intent.moveDir, dt, others);
       p.speed = baseSpeed;
     }
     if (intent.fire) fire(world, p);
+  }
+
+  const q = world.player2;
+  if (q && q.alive && intent2) {
+    q.cd -= dt;
+    if (q.shield > 0) q.shield -= dt;
+
+    const aimTarget2 = aimTargetAngle(world, q, intent2);
+    if (aimTarget2 !== null) q.aim = turnToward(q.aim ?? aimTarget2, aimTarget2, AIM_TURN_RATE * dt);
+
+    if (intent2.moveDir !== null) {
+      const baseSpeed = q.speed;
+      const mul = terrainSpeedMul(world, q) * (world.dashTimer2 > 0 ? DASH_SPEED_MUL : 1);
+      q.speed = baseSpeed * mul;
+      const others = world.enemies.slice();
+      if (world.player.alive) others.push(world.player);
+      tryMove(world.grid, q, intent2.moveDir, dt, others);
+      q.speed = baseSpeed;
+    }
+    if (intent2.fire) fire(world, q);
   }
 
   if (world.doubleShot > 0) world.doubleShot -= dt;

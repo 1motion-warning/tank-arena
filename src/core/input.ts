@@ -160,4 +160,25 @@ export class Input {
     if (moveDir === null) moveDir = this.touchDir;
     return { moveDir, fire: this.keys.has(' ') || this.touchFire, pointer: this.mouse };
   }
+
+  /** 双人 P1：WASD + 空格 + 鼠标瞄准 */
+  get intentP1(): Intent {
+    let moveDir: Dir | null = null;
+    if (this.keys.has('w')) moveDir = 0;
+    else if (this.keys.has('d')) moveDir = 1;
+    else if (this.keys.has('s')) moveDir = 2;
+    else if (this.keys.has('a')) moveDir = 3;
+    if (moveDir === null) moveDir = this.touchDir;
+    return { moveDir, fire: this.keys.has(' ') || this.touchFire, pointer: this.mouse };
+  }
+
+  /** 双人 P2：方向键 + Enter 开火 */
+  get intentP2(): Intent {
+    let moveDir: Dir | null = null;
+    if (this.keys.has('arrowup')) moveDir = 0;
+    else if (this.keys.has('arrowright')) moveDir = 1;
+    else if (this.keys.has('arrowdown')) moveDir = 2;
+    else if (this.keys.has('arrowleft')) moveDir = 3;
+    return { moveDir, fire: this.keys.has('enter'), pointer: null };
+  }
 }

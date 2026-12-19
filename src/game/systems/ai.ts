@@ -287,11 +287,13 @@ function updateBomber(world: World, e: Tank, dt: number): void {
   if (world.player.alive) others.push(world.player);
   tryMove(world.grid, e, e.dir, (world.slowTimer > 0 ? dt * world.slowMul : dt) * terrainSpeedMul(world, e), others);
 
-  if (world.player.alive &&
-      Math.abs(world.player.x - e.x) < 14 &&
-      Math.abs(world.player.y - e.y) < 14) {
-    const dmg = e.dmg;
-    killTank(world, e);
-    if (world.player.shield <= 0) damageTank(world, world.player, dmg);
+  for (const pt of [world.player, world.player2]) {
+    if (!pt || !pt.alive) continue;
+    if (Math.abs(pt.x - e.x) < 14 && Math.abs(pt.y - e.y) < 14) {
+      const dmg = e.dmg;
+      killTank(world, e);
+      if (pt.shield <= 0) damageTank(world, pt, dmg);
+      break;
+    }
   }
 }

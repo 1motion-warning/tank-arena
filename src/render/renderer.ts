@@ -502,10 +502,13 @@ export class Renderer {
 
     for (const e of w.enemies) {
       if (!e.alive) continue;
-      if (isHiddenFrom(w, w.player, e)) continue;
+      const hiddenP1 = isHiddenFrom(w, w.player, e);
+      const hiddenP2 = w.player2 ? isHiddenFrom(w, w.player2, e) : true;
+      if (hiddenP1 && hiddenP2) continue;
       this.drawTank(ctx, e);
     }
     if (w.player.alive) this.drawTank(ctx, w.player);
+    if (w.player2 && w.player2.alive) this.drawTank(ctx, w.player2, 'P2');
 
     this.drawPowerups(ctx, w);
 
@@ -526,7 +529,8 @@ export class Renderer {
 
     for (const e of w.enemies) {
       if (!e.alive) continue;
-      if (!nearHidden(w, w.player, e)) continue;
+      const near = nearHidden(w, w.player, e) || (w.player2 ? nearHidden(w, w.player2, e) : false);
+      if (!near) continue;
       const ex = (e.x + 8) * S;
       const ey = (e.y + 8) * S - 18;
       ctx.fillStyle = WHITE;
@@ -712,7 +716,7 @@ export class Renderer {
     ctx.textBaseline = 'alphabetic';
   }
 
-  private drawTank(ctx: CanvasRenderingContext2D, t: Tank): void {
+  private drawTank(ctx: CanvasRenderingContext2D, t: Tank, nameOverride?: string): void {
     const S = SCALE;
     const cx = (t.x + 8) * S;
     const cy = (t.y + 8) * S;
@@ -785,7 +789,7 @@ export class Renderer {
     }
 
     // 头顶名字（左右收边 + 顶部放不下时改到下方）
-    const label = t.team === 'player' ? 'YOU' : t.kind.toUpperCase();
+    const label = nameOverride ?? (t.team === 'player' ? 'YOU' : t.kind.toUpperCase());
     ctx.fillStyle = INK;
     ctx.font = `600 ${STYLE.nameFont}px ${FONT}`;
     ctx.textAlign = 'center';

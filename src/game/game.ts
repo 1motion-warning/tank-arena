@@ -2,12 +2,13 @@ import type { EnemyType, GameEvents, GameMode, Intent, LevelData, MetaSave, Phas
 import { EventBus } from '../core/eventbus';
 import { loadMeta, saveMeta, todayKey, getSkillLv, tryUpgradeSkill } from '../core/save';
 import { parseLevel } from './level';
+import { makeTank } from './entities';
 import { createWorld, updateWorld, type World } from './world';
 import { updateParticles } from './systems/fx';
 import { canPlace } from './systems/movement';
 import { killTank } from './systems/combat';
 import {
-  ENEMY_STATS, PLAYER_LIVES, PLAYER_START, RESPAWN_SHIELD, STAGE_MAX_ENEMIES,
+  ENEMY_STATS, PLAYER_LIVES, PLAYER_START, P2_START, RESPAWN_SHIELD, STAGE_MAX_ENEMIES,
   STAGE_SPAWN_BASE, STAGE_SPAWN_STEP, TILE, ROLE_IDS, playerLevel, roleStats,
   MEDAL_PER_KILL, MEDAL_RUN_CAP, SCRAP_PER_KILL, SCRAP_CLEAR_BONUS,
   DAILY_FIRST_BONUS, ENDLESS_5_ROUND_BONUS, MAX_TANK_LEVEL, scrapNeed,
@@ -42,6 +43,8 @@ export class Game {
   roleCursor = 0;
   menuIndex = 0;
   levelCursor = 0;
+  coop = false;
+  p2RespawnTimer = 0;
   upgradeCursor = 0;
   scrap = 0;
   medalsRaw = 0;
@@ -71,6 +74,8 @@ export class Game {
         this.scrap += SCRAP_PER_KILL[kind] ?? 0;
         this.medalsRaw += MEDAL_PER_KILL[kind] ?? 0;
         this.spendScrap();
+      } else if (this.world && this.world.player2 && p.id === this.world.player2.id) {
+        this.p2RespawnTimer = 0.8;
       }
     });
   }
@@ -91,7 +96,7 @@ export class Game {
       { id: 'continue', label: this.meta.started ? `CONTINUE  ·  STAGE ${String(last).padStart(2, '0')}` : 'CONTINUE  ·  NO SAVE', enabled: this.meta.started },
       { id: 'solo', label: 'SOLO  ·  STAGE SELECT', enabled: true },
       { id: 'upgrade', label: 'UPGRADE  ·  SKILLS', enabled: true },
-      { id: 'coop', label: 'COOP  ·  SOON', enabled: false },
+      { id: 'coop', label: 'COOP  ·  2 PLAYERS', enabled: true },
       { id: 'board', label: 'LEADERBOARD', enabled: true },
       { id: 'about', label: 'ABOUT', enabled: true },
     ];
@@ -129,6 +134,7 @@ export class Game {
     if (item.id === 'continue') this.continueLast();
     else if (item.id === 'solo') this.openLevelSelect();
     else if (item.id === 'upgrade') this.openUpgrade();
+    else if (item.id === 'coop') this.startCoop();
     else if (item.id === 'board') this.phase = 'board';
     else if (item.id === 'about') this.phase = 'about';
   }
@@ -155,6 +161,23 @@ export class Game {
     this.startLevel(0, 'daily');
   }
 
+  startCoop(): void {
+    this.startLevel(0, 'campaign', true);
+  }
+
+  requestSkill2(): void {
+    if (this.world && this.phase === 'playing') this.world.pendingSkill2 = true;
+  }
+
+  private respawnP2(w: World): void {
+    const q = w.player2;
+    if (!q) return;
+    const x = P2_START.tx * TILE;
+    const y = P2_START.ty * TILE;
+    if (!canPlace(w.grid, x, y, w.enemies)) { this.p2RespawnTimer = 0.25; return; }
+    q.x = x; q.y = y; q.dir = 0; q.alive = true; q.shield = RESPAWN_SHIELD; q.cd = 0; q.hp = q.maxHp;
+  }
+
   openUpgrade(): void {
     if (this.phase === 'menu') {
       this.upgradeCursor = 0;
@@ -179,7 +202,10 @@ export class Game {
     while (this.runLevel < MAX_TANK_LEVEL && this.scrap >= scrapNeed(this.runLevel)) {
       this.scrap -= scrapNeed(this.runLevel);
       this.runLevel++;
-      if (w && w.player.alive) this.applyRunLevel(w.player);
+      if (w) {
+        if (w.player.alive) this.applyRunLevel(w.player);
+        if (w.player2 && w.player2.alive) this.applyRunLevel(w.player2);
+      }
     }
   }
 
@@ -230,6 +256,7 @@ export class Game {
     this.medalsRaw = 0;
     this.runLevel = 1;
     this.lastMedalGain = 0;
+    this.p2RespawnTimer = 0;
     this.respawnTimer = 0;
     this.respawnWait = 0;
     this.loadLevel(0);
@@ -237,9 +264,10 @@ export class Game {
   }
 
   /** 从指定关卡开始（菜单流程） */
-  startLevel(i: number, mode: GameMode = 'campaign'): void {
+  startLevel(i: number, mode: GameMode = 'campaign', coop: boolean = false): void {
     this.mode = mode;
     if (mode !== 'daily') this.seed = null;
+    this.coop = coop;
     this.start();
     if (i !== 0) this.loadLevel(i);
     this.meta.started = true;
@@ -287,6 +315,12 @@ export class Game {
     this.applyRunLevel(world.player);
     world.player.hp = world.player.maxHp;
     world.skillLv = getSkillLv(this.meta, this.role);
+
+    if (this.coop) {
+      const s2 = roleStats(this.role, this.runLevel);
+      world.player2 = makeTank(world.nextId++, 'player', P2_START.tx * TILE, P2_START.ty * TILE, 'player', s2, { level: this.runLevel, role: this.role, aim: -Math.PI / 2 });
+      world.player2.hp = world.player2.maxHp;
+    }
   }
 
   nextLevel(): void {
@@ -348,13 +382,18 @@ export class Game {
     if (this.world && this.phase === 'playing') this.world.pendingSkill = true;
   }
 
-  update(dt: number, intent: Intent): void {
+  update(dt: number, intent: Intent, intent2?: Intent | null): void {
     const w = this.world;
     if (!w) return;
 
     if (this.phase === 'playing') {
-      updateWorld(w, dt, intent);
+      updateWorld(w, dt, intent, intent2 ?? null);
       this.time += dt;
+
+      if (w.player2 && !w.player2.alive) {
+        this.p2RespawnTimer -= dt;
+        if (this.p2RespawnTimer <= 0) this.respawnP2(w);
+      }
 
       if (!w.player.alive && this.lives > 0) {
         if (this.respawnTimer <= 0) {

@@ -183,6 +183,7 @@ export const RESPAWN_SHIELD = 2;
 export const SPAWN_POINTS: ReadonlyArray<readonly [number, number]> = [[0, 0], [10, 0], [20, 0]];
 export const BASE_TILE = { tx: 10, ty: 14 } as const;
 export const PLAYER_START = { tx: 8, ty: 14 } as const;
+export const P2_START = { tx: 12, ty: 14 } as const;
 
 export const STAGE_MAX_ENEMIES = [3, 3, 4, 4, 4, 5];
 export const STAGE_SPAWN_BASE = 2.2;

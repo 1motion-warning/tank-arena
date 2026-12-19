@@ -122,6 +122,7 @@ input.onKeyDown((k) => {
   if (k === 'enter') game.confirm();
   else if (k === 'p') game.togglePause();
   else if (k === 'r') game.requestSkill();
+  else if (k === 'shift') game.requestSkill2();
   else if (k === 'c') game.openRoleSelect();
   else if (k === 'escape') game.back();
   else if (k === 'arrowup' || k === 'w') game.nav(-1, 0);
@@ -140,7 +141,9 @@ game.bus.on('powerup:pickup', () => sfx.play('pickup'));
 let lastPhase = game.phase;
 startLoop(
   (dt) => {
-    game.update(dt, input.intent);
+    const i1 = game.coop ? input.intentP1 : input.intent;
+    const i2 = game.coop ? input.intentP2 : null;
+    game.update(dt, i1, i2);
     if (game.phase !== lastPhase) {
       lastPhase = game.phase;
       sfx.setBgm(game.phase === 'playing');

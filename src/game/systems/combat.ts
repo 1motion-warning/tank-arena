@@ -162,11 +162,15 @@ export function hitTank(world: World, b: Bullet): boolean {
         return true;
       }
     }
-  } else if (world.player.alive && world.player.shield <= 0 &&
-             rectOverlap(bulletBox(b), tankHitbox(world.player))) {
-    b.alive = false;
-    damageTank(world, world.player, dmg);
-    return true;
+  } else {
+    for (const pt of [world.player, world.player2]) {
+      if (!pt || !pt.alive || pt.shield > 0) continue;
+      if (rectOverlap(bulletBox(b), tankHitbox(pt))) {
+        b.alive = false;
+        damageTank(world, pt, dmg);
+        return true;
+      }
+    }
   }
   return false;
 }

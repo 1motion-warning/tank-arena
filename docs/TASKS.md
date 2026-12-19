@@ -87,7 +87,9 @@
 | T-036 | 主菜单（单机/双人/关于）+ 选关（锁）+ 今日榜/最高榜 | dsh 出码 → 代贴 | 完成待复核（types Phase 扩 4 态 + MenuItemId/MetaSave + GameEvents 新负载；save.ts 追加 META_KEY/todayKey/freshMeta/loadMeta/saveMeta/markCleared/submitScore；game.ts 整替换含 5 项菜单/选关/榜单/关于/meta/事件发射/endRun；theme.ts 加 MENU_ITEM/LEVEL_CARD/LEVEL_EXTRA_BTN/menuItemAt/levelCardAt；renderer 5 处含 drawMenu 整替换+drawLevelSelect/drawBoard/drawAbout；main.ts 4 处；meta.test.ts 5 例 + menu.test.ts 4 例。typecheck 0 错、test 18 文件 92/92、build 通过；手测 6/6、五屏截图，见 T036-REPORT.md） |
 | T-038a | 局内 SCRAP 替换 score 升级 | dsh 出码 → 代贴 | 完成（随 T-038 落地：SCRAP_PER_KILL/MEDAL_PER_KILL + scrapNeed 自动升级，删 applyPlayerLevel；见 T038-REPORT.md） |
 | T-038b | 局外 MEDAL + 技能 1–5 级 + 升级界面 + 存档 v3 | dsh 出码 → 代贴 | 完成（dsh 已验收 ✅：9 项清单原样落地、产品代码零偏离；typecheck 0 错、test 19 文件 97/97 全绿、build 通过；手测 7/7、三截图；menu.test.ts 旧断言按方案 A 更新为 6 项后全绿（commit `test(menu): expect 6 home items after T-038 upgrade entry`）；见 T038-REPORT.md） |
-| T-037 | 同屏双人 | dsh 出码 → 代贴 | 待开工 |
+| T-037 | 同屏双人 COOP（P2 实体 + 第二套输入 + 双人关卡流程 + 独立技能槽 + P2 重生） | dsh 出码 → 代贴 | 完成待复核（11 项清单原样落地、产品代码零偏离；rules/world/skills/combat/ai/input/game/renderer/main 8 文件 + coop.test.ts 5 例；typecheck 0 错、test 20 文件 102/102 全绿、build 通过；手测 6/6、四截图含双人开局/P2 操作/P2 中弹，见 T037-REPORT.md） |
 
 > 三件定夺（T-030 验收回复）：①无尽 enemySpeedMul 保留并在 spawner 乘上，等级只管 HP/伤害；②计分板右侧加 HP 与 LV·LIVES 两行；③loadLevel 末尾补 applyPlayerLevel() 并回满血。
 > 另三项待 T-038 落实：金币击杀当场入账（死亡不丢）；技能等级上限 5 级、花费 50/100/150/200、约 450 金/战役局；难度曲线表（关1-2 同屏3、关3 出炮台/狙击、关4 出自爆）——本单已确认，T-030b 随 T-031 排期。
+
+> **v2.0 全部功能任务完成（2026-12-19）**：T-030/T-030b/T-031/T-032/T-033a/T-033b/T-035/T-036/T-038a/T-038b 已验收，T-037 待复核；typecheck 0 错、20 文件 102/102 全绿、build 通过。下一步：dsh 验收 T-037 → v2.0.0 打包（build → zip → git tag v2.0.0 → 更新 README/TASKS）。线上未更新。
