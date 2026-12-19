@@ -38,3 +38,12 @@ export const STYLE = {
   panelBorder: 1.5,    // 面板边框粗细
   overlayAlpha: 0.88,  // 暂停/过关/结算遮罩透明度
 } as const;
+
+/** 移动端暂停按钮命中区（coarse pointer 时绘制在面板下半部） */
+export const PAUSE_BTN = { x: PANEL.x + 10, y: PANEL.y + 252, w: PANEL.w - 20, h: 40 } as const;
+
+export function isCoarsePointer(): boolean {
+  return typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+}

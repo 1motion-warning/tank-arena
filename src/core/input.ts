@@ -10,6 +10,23 @@ export function dirFromDrag(dx: number, dy: number, deadzone = DEADZONE): Dir | 
   return dy > 0 ? 2 : 0;
 }
 
+/** 点是否在矩形内（UI 命中测试） */
+export function inRect(
+  r: { x: number; y: number; w: number; h: number },
+  x: number, y: number,
+): boolean {
+  return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+}
+
+/** 把 PointerEvent 转成画布逻辑坐标（640×560） */
+export function toLogicalPoint(canvas: HTMLCanvasElement, e: PointerEvent): { x: number; y: number } {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width,
+    y: ((e.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height,
+  };
+}
+
 export class Input {
   private keys = new Set<string>();
   private handlers: Array<(k: string) => void> = [];
@@ -20,6 +37,7 @@ export class Input {
   private movePointer: number | null = null;
   private originX = 0;
   private originY = 0;
+  private uiHitTest: ((x: number, y: number) => boolean) | null = null;
 
   constructor(win: Window = window) {
     win.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -41,6 +59,11 @@ export class Input {
 
   onKeyDown(fn: (k: string) => void): void { this.handlers.push(fn); }
 
+  /** 注册 UI 命中测试：返回 true 的点不触发移动/开火（画布上的暂停按钮用） */
+  setUiHitTest(fn: ((x: number, y: number) => boolean) | null): void {
+    this.uiHitTest = fn;
+  }
+
   /** 绑定画布指针控制（触摸与鼠标拖动都生效） */
   attachTouch(canvas: HTMLCanvasElement): void {
     const toLogical = (e: PointerEvent): { x: number; y: number } => {
@@ -53,6 +76,7 @@ export class Input {
 
     canvas.addEventListener('pointerdown', (e: PointerEvent) => {
       const p = toLogical(e);
+      if (this.uiHitTest && this.uiHitTest(p.x, p.y)) { e.preventDefault(); return; }
       if (p.x < canvas.width / 2) {
         if (this.movePointer === null) {
           this.movePointer = e.pointerId;

@@ -6,8 +6,8 @@ import {
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../game/rules';
 import {
-  FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PANEL, PAPER, SCALE, STYLE,
-  TANK_COLORS, VIEW_H, VIEW_W, WHITE,
+  FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PAUSE_BTN, PANEL, PAPER, SCALE, STYLE,
+  TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
 } from './theme';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
@@ -94,10 +94,7 @@ export class Renderer {
     ctx.fillText('WASD / ARROWS  MOVE', VIEW_W / 2, VIEW_H / 2 + 70);
     ctx.fillText('SPACE  FIRE      P  PAUSE      M  MUTE      [ ]  VOLUME', VIEW_W / 2, VIEW_H / 2 + 90);
 
-    const coarse = typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches;
-    if (coarse) {
+    if (isCoarsePointer()) {
       ctx.fillText('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', VIEW_W / 2, VIEW_H / 2 + 110);
     }
 
@@ -403,29 +400,45 @@ export class Renderer {
 
     divider(y + 220);
 
-    ctx.textAlign = 'left';
-    ctx.fillStyle = INK;
-    ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('CONTROLS', x + 10, y + 232);
-
-    const lines: Array<[string, string]> = [
-      ['WASD / ARROWS', 'MOVE'],
-      ['SPACE', 'FIRE'],
-      ['P', 'PAUSE'],
-      ['ENTER', 'CONFIRM'],
-      ['M', 'MUTE'],
-      ['[  ]', 'VOLUME'],
-    ];
-    ctx.font = `500 8px ${FONT}`;
-    let ly = y + 254;
-    for (const [key, act] of lines) {
+    if (isCoarsePointer()) {
+      // 移动端：隐藏键盘说明，改画 PAUSE 按钮
+      const b = PAUSE_BTN;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = STYLE.panelBorder;
+      roundRectPath(ctx, b.x, b.y, b.w, b.h, 4);
+      ctx.stroke();
       ctx.fillStyle = INK;
+      ctx.font = `700 12px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('PAUSE', b.x + b.w / 2, b.y + b.h / 2 + 1);
       ctx.textAlign = 'left';
-      ctx.fillText(key, x + 10, ly);
-      ctx.fillStyle = INK_SOFT;
-      ctx.textAlign = 'right';
-      ctx.fillText(act, x + pw - 10, ly);
-      ly += 18;
+      ctx.textBaseline = 'top';
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = INK;
+      ctx.font = `700 10px ${FONT}`;
+      ctx.fillText('CONTROLS', x + 10, y + 232);
+
+      const lines: Array<[string, string]> = [
+        ['WASD / ARROWS', 'MOVE'],
+        ['SPACE', 'FIRE'],
+        ['P', 'PAUSE'],
+        ['ENTER', 'CONFIRM'],
+        ['M', 'MUTE'],
+        ['[  ]', 'VOLUME'],
+      ];
+      ctx.font = `500 8px ${FONT}`;
+      let ly = y + 254;
+      for (const [key, act] of lines) {
+        ctx.fillStyle = INK;
+        ctx.textAlign = 'left';
+        ctx.fillText(key, x + 10, ly);
+        ctx.fillStyle = INK_SOFT;
+        ctx.textAlign = 'right';
+        ctx.fillText(act, x + pw - 10, ly);
+        ly += 18;
+      }
     }
 
     // 生效中的增益
