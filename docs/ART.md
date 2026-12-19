@@ -26,3 +26,6 @@ FONT = ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace
 
 ## 6. 变更规则
 改色板或字号，必须同时改 src/render/theme.ts 与本文件，并在任务卡里注明。
+
+## 7. 风格参数
+数值集中在 src/render/theme.ts 的 STYLE 对象（outline / tankHalf / bodyRadius / barrelLen / barrelWidth / turretRadius / nameFont / nameGap / fieldBorder / panelBorder / overlayAlpha）。改风格先改 STYLE，再同步本文件。

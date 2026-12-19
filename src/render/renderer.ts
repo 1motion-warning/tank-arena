@@ -2,11 +2,12 @@ import type { EnemyType, Tank } from '../types';
 import type { Game } from '../game/game';
 import type { World } from '../game/world';
 import {
-  DIRS, FIELD_W, FIELD_H, ROWS, COLS, TILE,
+  COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../game/rules';
 import {
-  FONT, INK, INK_SOFT, PANEL, PAPER, SCALE, TANK_COLORS, VIEW_H, VIEW_W, WHITE,
+  FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PANEL, PAPER, SCALE, STYLE,
+  TANK_COLORS, VIEW_H, VIEW_W, WHITE,
 } from './theme';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
@@ -64,7 +65,7 @@ export class Renderer {
     ctx.textBaseline = 'alphabetic';
   }
 
-  /* ============ 菜单页（G4） ============ */
+  /* ============ 菜单页 ============ */
   private drawMenu(): void {
     const ctx = this.ctx;
     ctx.textAlign = 'center';
@@ -126,16 +127,16 @@ export class Renderer {
     const fh = FIELD_H * S;
 
     ctx.fillStyle = WHITE;
-    ctx.fillRect(FIELD_W ? 24 : 24, 48, fw, fh);
+    ctx.fillRect(FIELD_X, FIELD_Y, fw, fh);
 
     const sx = w.shake > 0.3 ? (Math.random() - 0.5) * w.shake * 2 : 0;
     const sy = w.shake > 0.3 ? (Math.random() - 0.5) * w.shake * 2 : 0;
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(24, 48, fw, fh);
+    ctx.rect(FIELD_X, FIELD_Y, fw, fh);
     ctx.clip();
-    ctx.translate(24 + Math.round(sx), 48 + Math.round(sy));
+    ctx.translate(FIELD_X + Math.round(sx), FIELD_Y + Math.round(sy));
 
     this.drawWalls(ctx, w);
 
@@ -161,8 +162,13 @@ export class Renderer {
     ctx.restore();
 
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(24 - 1.5, 48 - 1.5, fw + 3, fh + 3);
+    ctx.lineWidth = STYLE.fieldBorder;
+    ctx.strokeRect(
+      FIELD_X - STYLE.fieldBorder / 2,
+      FIELD_Y - STYLE.fieldBorder / 2,
+      fw + STYLE.fieldBorder,
+      fh + STYLE.fieldBorder,
+    );
   }
 
   private drawWalls(ctx: CanvasRenderingContext2D, w: World): void {
@@ -228,7 +234,7 @@ export class Renderer {
   private drawPowerups(ctx: CanvasRenderingContext2D, w: World): void {
     const S = SCALE;
     for (const p of w.powerups) {
-      if (p.ttl < 3 && Math.floor(p.ttl * 8) % 2 === 0) continue; // 快消失时闪烁
+      if (p.ttl < 3 && Math.floor(p.ttl * 8) % 2 === 0) continue;
       const color = p.type === 'shield' ? TANK_COLORS.fast
         : p.type === 'doubleShot' ? TANK_COLORS.player
         : TANK_COLORS.normal;
@@ -237,7 +243,7 @@ export class Renderer {
       const y = p.y * S;
       ctx.fillStyle = color;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = STYLE.outline;
       roundRectPath(ctx, x, y, 16 * S, 16 * S, 4);
       ctx.fill(); ctx.stroke();
       ctx.fillStyle = WHITE;
@@ -257,14 +263,15 @@ export class Renderer {
     const body = t.team === 'player'
       ? TANK_COLORS.player
       : TANK_COLORS[t.kind as EnemyType];
-    const half = 13;
+    const half = STYLE.tankHalf;
     const [dx, dy] = DIRS[t.dir];
 
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = STYLE.outline;
 
-    const bl = 13;
-    const bw = 7;
+    // 炮管（底层）
+    const bl = STYLE.barrelLen;
+    const bw = STYLE.barrelWidth;
     ctx.fillStyle = body;
     if (dx !== 0) {
       const bx = dx > 0 ? cx + half - 4 : cx - half - bl + 4;
@@ -276,32 +283,35 @@ export class Renderer {
       ctx.fill(); ctx.stroke();
     }
 
+    // 车身
     ctx.fillStyle = body;
-    roundRectPath(ctx, cx - half, cy - half, half * 2, half * 2, 5);
+    roundRectPath(ctx, cx - half, cy - half, half * 2, half * 2, STYLE.bodyRadius);
     ctx.fill(); ctx.stroke();
 
+    // 炮塔
     ctx.fillStyle = WHITE;
     ctx.beginPath();
-    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+    ctx.arc(cx, cy, STYLE.turretRadius, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
+    // 护盾
     if (t.shield > 0) {
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
-      ctx.arc(cx, cy, half + 5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, half + STYLE.nameGap, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // 头顶名字（G3：左右收边 + 顶部放不下时改到下方）
+    // 头顶名字（左右收边 + 顶部放不下时改到下方）
     const label = t.team === 'player' ? 'YOU' : t.kind.toUpperCase();
     ctx.fillStyle = INK;
-    ctx.font = `600 9px ${FONT}`;
+    ctx.font = `600 ${STYLE.nameFont}px ${FONT}`;
     ctx.textAlign = 'center';
     const tw = ctx.measureText(label).width;
     const lx = Math.max(tw / 2 + 3, Math.min(FIELD_SX - tw / 2 - 3, cx));
-    const ly = cy - half - 5;
-    if (ly - 9 < 2) {
+    const ly = cy - half - STYLE.nameGap;
+    if (ly - STYLE.nameFont < 2) {
       ctx.textBaseline = 'top';
       ctx.fillText(label, lx, cy + half + 4);
     } else {
@@ -310,13 +320,13 @@ export class Renderer {
     }
   }
 
-  /* ============ 右侧面板（G1 / G2） ============ */
+  /* ============ 右侧面板 ============ */
   private drawPanel(game: Game, w: World): void {
     const ctx = this.ctx;
     const { x, y, w: pw, h: ph } = PANEL;
 
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = STYLE.panelBorder;
     ctx.strokeRect(x, y, pw, ph);
 
     ctx.fillStyle = INK;
@@ -408,7 +418,7 @@ export class Renderer {
       ly += 18;
     }
 
-    // 生效中的增益（T-007）
+    // 生效中的增益
     let by = y + 366;
     if (w.player.shield > 0) {
       ctx.fillStyle = INK;
@@ -432,7 +442,7 @@ export class Renderer {
     ctx.textAlign = 'left';
   }
 
-  /* ============ 底部计分板（G5） ============ */
+  /* ============ 底部计分板 ============ */
   private drawScoreboard(game: Game): void {
     const ctx = this.ctx;
     const y = 490;
@@ -464,12 +474,12 @@ export class Renderer {
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 10px ${FONT}`;
     ctx.fillText(`STAGE ${game.levelIndex + 1}/3`, VIEW_W - 24, y + 22);
-    ctx.fillText(`BEST ${String(game.best).padStart(5, '0')}`, VIEW_W - 24, y + 40);  // ← 新增
+    ctx.fillText(`BEST ${String(game.best).padStart(5, '0')}`, VIEW_W - 24, y + 40);
   }
 
   private drawGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = STYLE.outline;
 
     ctx.fillStyle = color;
     roundRectPath(ctx, x + 9, y, 6, 10, 1.5);
@@ -484,7 +494,7 @@ export class Renderer {
     ctx.fill(); ctx.stroke();
   }
 
-  /* ============ 遮罩（menu 已单独处理） ============ */
+  /* ============ 遮罩 ============ */
   private drawOverlay(game: Game): void {
     if (game.phase === 'playing') return;
 
@@ -496,7 +506,7 @@ export class Renderer {
     else return;
 
     const ctx = this.ctx;
-    ctx.fillStyle = 'rgba(251,251,248,0.88)';
+    ctx.fillStyle = `rgba(251, 251, 248, ${STYLE.overlayAlpha})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     ctx.fillStyle = INK;

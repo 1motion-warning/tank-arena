@@ -23,3 +23,18 @@ export const SCALE = 2;
 
 /** 右侧 TANKS 面板 */
 export const PANEL = { x: 464, y: 48, w: 152, h: 416 } as const;
+
+/** 可调风格参数：改视觉先改这里，再同步 docs/ART.md */
+export const STYLE = {
+  outline: 1.5,        // 全局描边（屏幕 px）
+  tankHalf: 13,        // 车身半宽（13 → 26×26）
+  bodyRadius: 5,       // 车身边角圆度
+  barrelLen: 13,       // 炮管长度
+  barrelWidth: 7,      // 炮管宽度
+  turretRadius: 4.5,   // 白色炮塔半径
+  nameFont: 9,         // 坦克头顶名字字号
+  nameGap: 5,          // 名字/护盾与车身的间距
+  fieldBorder: 3,      // 战场外框粗细
+  panelBorder: 1.5,    // 面板边框粗细
+  overlayAlpha: 0.88,  // 暂停/过关/结算遮罩透明度
+} as const;
