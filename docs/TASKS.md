@@ -118,3 +118,5 @@
 | T-044a | BOSS 框架 + COASTAL GUN + RUIN MECH（5 BOSS 种类/血条/预警圈/召唤/扇形弹幕） | T-043 | 约 6 例 | 完成（12 项原文全落；enemies.test.ts 旧断言按 dsh 原文改为 11 种；BOSS 实跑 3 图合格，见 `HANDOFF-T044A-TO-DSH.md`） |
 | T-044b | BOG CROC + DUNE WORM + MAGMA COLOSSUS（潜行/钻地/护甲陨石喷火） | T-044a | 约 6 例 | 完成（8 项原文全落；typecheck/build 绿、test 27 文件 140/140 全绿；3 BOSS 实跑 3 图合格，见 `HANDOFF-T044B-TO-DSH.md`） |
 | T-044 | **v2.1 功能全部完成**（T-041~T-044b 全结项） | — | — | 完成（5 BOSS 全部实现、20 关地图镜头、战斗数值改版；线上待 v2.1.0 统一发布） |
+
+> **v2.1.0 — 2026-12-19 发布（网页端）**：v2.1 功能（T-041 ~ T-044b）全部完成；三条验证全绿（27 文件 140/140）；网页端为唯一发布形态，不打 zip / 不出 Release。（上线 URL 部署后补）
