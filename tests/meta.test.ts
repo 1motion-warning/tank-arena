@@ -13,7 +13,7 @@ describe('meta save v3 (T-036)', () => {
     expect(m.board.today.date).toBe(todayKey());
   });
 
-  it('markCleared：通关解锁下一关，重复不重复记录', () => {
+  it('markCleared：通关解锁下一关，重复不重复记录，上限 19', () => {
     const m = freshMeta();
     markCleared(m, 0);
     expect(m.cleared).toEqual([0]);
@@ -21,7 +21,9 @@ describe('meta save v3 (T-036)', () => {
     markCleared(m, 0);
     expect(m.cleared).toEqual([0]);
     markCleared(m, 5);
-    expect(m.unlocked).toBe(5);
+    expect(m.unlocked).toBe(6);
+    markCleared(m, 19);
+    expect(m.unlocked).toBe(19);
   });
 
   it('submitScore：更新 best 并写入今日榜与最高榜', () => {
