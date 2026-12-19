@@ -2,29 +2,33 @@ export type Dir = 0 | 1 | 2 | 3;
 export type Team = 'player' | 'enemy';
 export type EnemyType = 'normal' | 'fast' | 'heavy' | 'turret' | 'sniper' | 'bomber';
 export type PowerupType = 'shield' | 'doubleShot' | 'grenade';
-export type Phase = 'menu' | 'playing' | 'paused' | 'levelClear' | 'gameOver';
+export type SkillId = 'dash' | 'shield' | 'pierce' | 'artillery' | 'mine' | 'slow';
+export type RoleId = 'gale' | 'bastion' | 'eye' | 'zeus' | 'sapper' | 'froze';
+export type Phase = 'menu' | 'roleSelect' | 'playing' | 'paused' | 'levelClear' | 'gameOver';
 export type GameMode = 'campaign' | 'endless' | 'daily';
-export type SkillId = 'dash' | 'mine' | 'artillery' | 'slow';
 
 export interface Mine {
   id: number;
   x: number;
   y: number;
   ttl: number;
+  radius: number;
+  dmg: number;
 }
 
 export interface Tank {
   id: number;
   team: Team;
   kind: 'player' | EnemyType;
+  role?: RoleId;
   x: number;
   y: number;
   dir: Dir;
   speed: number;
   hp: number;
-  maxHp: number;     // 最大生命
-  dmg: number;       // 每发子弹伤害
-  level: number;     // 等级
+  maxHp: number;
+  dmg: number;
+  level: number;
   cd: number;
   alive: boolean;
   fireRate: number;
@@ -44,6 +48,8 @@ export interface Bullet {
   ownerId: number;
   alive: boolean;
   dmg?: number;
+  pierce?: number;
+  hitIds?: number[];
 }
 
 export interface Powerup {

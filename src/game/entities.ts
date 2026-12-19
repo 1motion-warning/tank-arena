@@ -1,4 +1,4 @@
-import type { Tank, Team } from '../types';
+import type { RoleId, Tank, Team } from '../types';
 
 export interface TankStats {
   speed: number;
@@ -11,10 +11,11 @@ export interface TankStats {
 export function makeTank(
   id: number, team: Team, x: number, y: number,
   kind: Tank['kind'], stats: TankStats,
-  init: { level?: number; dmg?: number; maxHp?: number } = {},
+  init: { level?: number; dmg?: number; maxHp?: number; role?: RoleId } = {},
 ): Tank {
   return {
     id, team, kind, x, y,
+    role: init.role,
     dir: team === 'player' ? 0 : 2,
     speed: stats.speed,
     hp: stats.hp,

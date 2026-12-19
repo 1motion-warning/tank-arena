@@ -33,7 +33,7 @@ export function updateSpawner(world: World, dt: number): void {
   world.spawnTimer -= dt;
   if (world.spawnTimer > 0) return;
   if (world.spawnIndex >= world.level.enemyQueue.length) return;
-  if (aliveEnemyCount(world) < MAX_ENEMIES_ON_SCREEN && spawnEnemy(world)) {
+  if (aliveEnemyCount(world) < world.maxEnemies && spawnEnemy(world)) {
     world.spawnTimer = world.spawnInterval;
   } else {
     world.spawnTimer = 0.3;

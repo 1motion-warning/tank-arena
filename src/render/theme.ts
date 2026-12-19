@@ -53,13 +53,26 @@ export function isCoarsePointer(): boolean {
     window.matchMedia('(pointer: coarse)').matches;
 }
 
-/** 移动端面板底部 4 个技能格命中区 */
-export const SKILL_TILES: Array<{ id: SkillId; x: number; y: number; w: number; h: number }> = [
-  { id: 'dash',      x: PANEL.x + 10,  y: PANEL.y + 356, w: 30, h: 24 },
-  { id: 'mine',      x: PANEL.x + 44,  y: PANEL.y + 356, w: 30, h: 24 },
-  { id: 'artillery', x: PANEL.x + 78,  y: PANEL.y + 356, w: 30, h: 24 },
-  { id: 'slow',      x: PANEL.x + 112, y: PANEL.y + 356, w: 30, h: 24 },
-];
+/** 单一技能槽（角色技能，R） */
+export const SKILL_TILE = { x: PANEL.x + 10, y: PANEL.y + 356, w: PANEL.w - 20, h: 28 } as const;
+
+/** 角色选择卡片布局（3×2） */
+export const ROLE_CARD = { x0: 34, y0: 88, w: 180, h: 168, gap: 16, rowGap: 14 } as const;
+
+/** 菜单页“角色”行命中区（触屏点击打开角色选择） */
+export const MENU_ROLE_BTN = { x: 170, y: 282, w: 300, h: 44 } as const;
+
+/** 点击坐标落在第几张角色卡（-1 = 未命中） */
+export function roleIndexAt(x: number, y: number): number {
+  for (let i = 0; i < 6; i++) {
+    const col = i % 3;
+    const row = Math.floor(i / 3);
+    const cx = ROLE_CARD.x0 + col * (ROLE_CARD.w + ROLE_CARD.gap);
+    const cy = ROLE_CARD.y0 + row * (ROLE_CARD.h + ROLE_CARD.rowGap);
+    if (x >= cx && x <= cx + ROLE_CARD.w && y >= cy && y <= cy + ROLE_CARD.h) return i;
+  }
+  return -1;
+}
 
 /** 应用版本（菜单右下角显示，升级时只改这一处） */
 export const APP_VERSION = 'v1.2.0';

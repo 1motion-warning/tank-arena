@@ -2,11 +2,11 @@ import type { EnemyType, Tank } from '../types';
 import type { Game } from '../game/game';
 import type { World } from '../game/world';
 import {
-  COLS, DIRS, FIELD_H, FIELD_W, ROWS, SKILL_IDS, SKILLS, TILE,
+  COLS, DIRS, FIELD_H, FIELD_W, ROWS, ROLES, ROLE_IDS, SKILLS, TILE, skillCd,
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../game/rules';
 import {
-  FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PAUSE_BTN, PANEL, PAPER, SCALE, SKILL_TILES, STYLE,
+  FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SKILL_TILE, STYLE,
   APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
 } from './theme';
 
@@ -53,6 +53,11 @@ export class Renderer {
       return;
     }
 
+    if (game.phase === 'roleSelect') {
+      this.drawRoleSelect(game);
+      return;
+    }
+
     this.drawHeader(game);
     if (game.world) {
       this.drawField(game.world);
@@ -77,7 +82,6 @@ export class Renderer {
       ctx.fillText(t, VIEW_W / 2, y);
     };
 
-    // 顶栏小字 + 分隔线
     center('SEASON 01  ·  SMALL MAP  ·  SINGLE PLAYER', 44, `600 10px ${FONT}`, INK_SOFT);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1;
@@ -86,11 +90,9 @@ export class Renderer {
     ctx.lineTo(440, 58);
     ctx.stroke();
 
-    // 标题 / 副标
     center('TANK ARENA', 160, `700 52px ${FONT}`, INK);
     center('2D TANK BATTLE  ·  CANVAS EDITION', 202, `500 10px ${FONT}`, INK_SOFT);
 
-    // 模式徽标
     if (game.mode !== 'campaign') {
       center(
         game.mode === 'endless' ? 'ENDLESS MODE' : `DAILY CHALLENGE  ${game.dailyKey}`,
@@ -98,7 +100,6 @@ export class Renderer {
       );
     }
 
-    // 开始框
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.strokeRect(200, 240, 240, 40);
@@ -107,12 +108,16 @@ export class Renderer {
       260, `700 13px ${FONT}`, INK,
     );
 
-    // 左列 CONTROLS
+    const roleDef = ROLES[game.role];
+    const alias = roleDef.alias ? ` · ${roleDef.alias}` : '';
+    center(`ROLE  ${roleDef.name}${alias}    R  ${SKILLS[roleDef.skill].name}`, 296, `600 10px ${FONT}`, INK_SOFT);
+    center('C  CHANGE ROLE', 314, `500 9px ${FONT}`, INK_SOFT);
+
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = INK;
     ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('CONTROLS', 150, 312);
+    ctx.fillText('CONTROLS', 150, 340);
 
     const controls: Array<[string, string]> = [
       ['WASD / ARROWS', 'MOVE'],
@@ -122,7 +127,7 @@ export class Renderer {
       ['[  ]', 'VOLUME'],
     ];
     ctx.font = `500 9px ${FONT}`;
-    let cy = 336;
+    let cy = 362;
     for (const [key, act] of controls) {
       ctx.fillStyle = INK;
       ctx.textAlign = 'left';
@@ -130,40 +135,126 @@ export class Renderer {
       ctx.fillStyle = INK_SOFT;
       ctx.textAlign = 'right';
       ctx.fillText(act, 306, cy);
-      cy += 20;
+      cy += 18;
     }
 
-    // 右列 SKILLS
     ctx.textAlign = 'left';
     ctx.fillStyle = INK;
     ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('SKILLS', 360, 312);
+    ctx.fillText('ROLE', 360, 340);
 
+    const roleRows: Array<[string, string]> = [
+      ['NAME', roleDef.name],
+      ['ALIAS', roleDef.alias || '--'],
+      ['SKILL', SKILLS[roleDef.skill].name],
+      ['PASSIVE', roleDef.passive],
+    ];
     ctx.font = `500 9px ${FONT}`;
-    let sy = 336;
-    for (let i = 0; i < SKILL_IDS.length; i++) {
-      const id = SKILL_IDS[i];
-      ctx.fillStyle = INK;
-      ctx.textAlign = 'left';
-      ctx.fillText(`${i + 1}  ${SKILLS[id].name}`, 360, sy);
+    let ry = 362;
+    for (const [k, v] of roleRows) {
       ctx.fillStyle = INK_SOFT;
+      ctx.textAlign = 'left';
+      ctx.fillText(k, 360, ry);
+      ctx.fillStyle = INK;
       ctx.textAlign = 'right';
-      ctx.fillText(`${SKILLS[id].cd}s`, 516, sy);
-      sy += 20;
+      ctx.fillText(v, 516, ry);
+      ry += 18;
     }
 
-    // 触屏提示
     if (isCoarsePointer()) {
-      center('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', 440, `500 9px ${FONT}`, INK_SOFT);
+      center('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', 470, `500 9px ${FONT}`, INK_SOFT);
     }
 
-    // 底部 BEST + 版本
-    center(`BEST  ${String(game.best).padStart(5, '0')}`, 486, `700 13px ${FONT}`, INK);
+    center(`BEST  ${String(game.best).padStart(5, '0')}`, 502, `700 13px ${FONT}`, INK);
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 8px ${FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText(APP_VERSION, 600, 526);
+    ctx.fillText('v2.0', 600, 536);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  private drawRoleSelect(game: Game): void {
+    const ctx = this.ctx;
+
+    ctx.fillStyle = INK;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 22px ${FONT}`;
+    ctx.fillText('SELECT ROLE', VIEW_W / 2, 44);
+
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `500 10px ${FONT}`;
+    ctx.fillText('← / →  MOVE      ENTER  CONFIRM      R  SKILL', VIEW_W / 2, 66);
+
+    for (let i = 0; i < ROLE_IDS.length; i++) {
+      const id = ROLE_IDS[i];
+      const def = ROLES[id];
+      const col = i % 3;
+      const row = Math.floor(i / 3);
+      const x = ROLE_CARD.x0 + col * (ROLE_CARD.w + ROLE_CARD.gap);
+      const y = ROLE_CARD.y0 + row * (ROLE_CARD.h + ROLE_CARD.rowGap);
+      const selected = i === game.roleCursor;
+      const current = id === game.role;
+
+      ctx.fillStyle = PAPER;
+      ctx.fillRect(x, y, ROLE_CARD.w, ROLE_CARD.h);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = selected ? 3 : 1.5;
+      ctx.strokeRect(x, y, ROLE_CARD.w, ROLE_CARD.h);
+
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = `700 16px ${FONT}`;
+      ctx.fillText(def.name, x + 12, y + 12);
+
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = `500 9px ${FONT}`;
+      ctx.fillText(def.alias || '—', x + 12, y + 34);
+
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 12, y + 52);
+      ctx.lineTo(x + ROLE_CARD.w - 12, y + 52);
+      ctx.stroke();
+
+      ctx.fillStyle = INK;
+      ctx.font = `700 11px ${FONT}`;
+      ctx.fillText(`R  ${SKILLS[def.skill].name}`, x + 12, y + 62);
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = `500 9px ${FONT}`;
+      ctx.fillText(`CD ${SKILLS[def.skill].cd}s`, x + 12, y + 82);
+      ctx.fillText(def.passive, x + 12, y + 100);
+
+      if (current) {
+        ctx.fillStyle = INK;
+        ctx.font = `700 9px ${FONT}`;
+        ctx.fillText('CURRENT', x + 12, y + ROLE_CARD.h - 22);
+      }
+      if (selected) {
+        ctx.fillStyle = TANK_COLORS.player;
+        ctx.fillRect(x + ROLE_CARD.w - 26, y + ROLE_CARD.h - 26, 14, 14);
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + ROLE_CARD.w - 26, y + ROLE_CARD.h - 26, 14, 14);
+      }
+    }
+
+    const def = ROLES[ROLE_IDS[game.roleCursor]];
+    ctx.textAlign = 'center';
+    ctx.fillStyle = INK;
+    ctx.font = `700 13px ${FONT}`;
+    ctx.fillText(
+      `${def.name}${def.alias ? ' — ' + def.alias : ''}   ·   SKILL ${SKILLS[def.skill].name}`,
+      VIEW_W / 2, 492,
+    );
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `500 9px ${FONT}`;
+    ctx.fillText('ENTER 确认   ·   ESC 返回', VIEW_W / 2, 514);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -518,10 +609,10 @@ export class Renderer {
       const lines: Array<[string, string]> = [
         ['WASD / ARROWS', 'MOVE'],
         ['SPACE', 'FIRE'],
+        ['R', 'SKILL'],
+        ['C', 'ROLE'],
         ['P', 'PAUSE'],
-        ['ENTER', 'CONFIRM'],
         ['M', 'MUTE'],
-        ['[  ]', 'VOLUME'],
       ];
       ctx.font = `500 8px ${FONT}`;
       let ly = y + 254;
@@ -606,35 +697,44 @@ export class Renderer {
     ctx.fillText(`BEST ${String(game.best).padStart(5, '0')}`, VIEW_W - 24, y + 40);
   }
 
-  /** 技能格：冷却数字 + 生效变绿（T-016） */
   private drawSkills(ctx: CanvasRenderingContext2D, w: World): void {
-    for (let i = 0; i < SKILL_TILES.length; i++) {
-      const tile = SKILL_TILES[i];
-      const cd = w.skillCd[tile.id];
-      const active =
-        (tile.id === 'dash' && w.dashTimer > 0) ||
-        (tile.id === 'slow' && w.slowTimer > 0);
-      const label = tile.id === 'dash' ? 'D' : tile.id === 'mine' ? 'M' : tile.id === 'artillery' ? 'A' : 'S';
+    const t = SKILL_TILE;
+    const def = SKILLS[w.skillId];
+    const cdMax = Math.max(0.001, skillCd(w.skillId, w.skillLv, w.role));
+    const cd = w.skillCd;
+    const ready = cd <= 0;
+    const active =
+      (w.skillId === 'dash' && w.dashTimer > 0) ||
+      (w.skillId === 'slow' && w.slowTimer > 0) ||
+      (w.skillId === 'shield' && w.player.shield > 0);
 
-      ctx.fillStyle = active ? TANK_COLORS.player : PAPER;
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 1.2;
-      roundRectPath(ctx, tile.x, tile.y, tile.w, tile.h, 3);
-      ctx.fill();
-      ctx.stroke();
+    ctx.fillStyle = active ? TANK_COLORS.player : PAPER;
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.2;
+    roundRectPath(ctx, t.x, t.y, t.w, t.h, 4);
+    ctx.fill();
+    ctx.stroke();
 
-      ctx.fillStyle = cd > 0 ? INK_SOFT : INK;
-      ctx.font = `700 10px ${FONT}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(cd > 0 ? String(Math.ceil(cd)) : label, tile.x + tile.w / 2, tile.y + tile.h / 2 + 1);
-
-      ctx.fillStyle = INK_SOFT;
-      ctx.font = `500 7px ${FONT}`;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      ctx.fillText(String(i + 1), tile.x + 2, tile.y + 1);
+    if (!ready) {
+      const ratio = 1 - cd / cdMax;
+      ctx.fillStyle = 'rgba(17,17,17,0.12)';
+      ctx.fillRect(t.x + 2, t.y + t.h - 4, (t.w - 4) * ratio, 2);
     }
+
+    ctx.fillStyle = ready ? INK : INK_SOFT;
+    ctx.font = `700 12px ${FONT}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(def.glyph, t.x + 8, t.y + t.h / 2);
+
+    ctx.fillStyle = INK;
+    ctx.font = `600 10px ${FONT}`;
+    ctx.fillText(def.name, t.x + 24, t.y + t.h / 2);
+
+    ctx.textAlign = 'right';
+    ctx.font = `700 10px ${FONT}`;
+    ctx.fillStyle = ready ? INK : INK_SOFT;
+    ctx.fillText(ready ? 'R' : `${cd.toFixed(1)}s`, t.x + t.w - 8, t.y + t.h / 2);
   }
 
   private drawGlyph(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {

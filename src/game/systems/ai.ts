@@ -1,6 +1,6 @@
 import type { Dir, Tank } from '../../types';
 import {
-  BASE_TILE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, SLOW_MUL, TILE,
+  BASE_TILE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../rules';
 import type { World } from '../world';
@@ -242,7 +242,7 @@ export function updateEnemy(world: World, e: Tank, dt: number): void {
   }
   const others = world.enemies.filter(o => o !== e && o.alive);
   if (world.player.alive) others.push(world.player);
-  tryMove(world.grid, e, e.dir, world.slowTimer > 0 ? dt * SLOW_MUL : dt, others);
+  tryMove(world.grid, e, e.dir, world.slowTimer > 0 ? dt * world.slowMul : dt, others);
 
   // 开火：视野内 → 转向必开火；狙击手只吃视野；其余保留撞砖 + 3% 随机
   if (e.cd <= 0) {
@@ -285,7 +285,7 @@ function updateBomber(world: World, e: Tank, dt: number): void {
   }
   const others = world.enemies.filter(o => o !== e && o.alive);
   if (world.player.alive) others.push(world.player);
-  tryMove(world.grid, e, e.dir, world.slowTimer > 0 ? dt * SLOW_MUL : dt, others);
+  tryMove(world.grid, e, e.dir, world.slowTimer > 0 ? dt * world.slowMul : dt, others);
 
   if (world.player.alive &&
       Math.abs(world.player.x - e.x) < 14 &&

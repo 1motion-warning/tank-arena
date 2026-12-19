@@ -1,6 +1,6 @@
 import type { Bullet, Tank } from '../../types';
 import {
-  BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, SLOW_MUL, TILE,
+  BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL,
 } from '../rules';
 import type { World } from '../world';
@@ -36,7 +36,7 @@ export function updateBullets(world: World, dt: number): void {
   for (const b of world.bullets) {
     if (!b.alive) continue;
     const [dx, dy] = DIRS[b.dir];
-    const dist = b.speed * dt * (b.team === 'enemy' && world.slowTimer > 0 ? SLOW_MUL : 1);
+    const dist = b.speed * dt * (b.team === 'enemy' && world.slowTimer > 0 ? world.slowMul : 1);
     const steps = Math.max(1, Math.ceil(dist / 4));
     for (let i = 0; i < steps; i++) {
       if (!b.alive) break;
@@ -104,12 +104,20 @@ export function damageTank(world: World, t: Tank, dmg: number): void {
 
 export function hitTank(world: World, b: Bullet): boolean {
   const dmg = b.dmg ?? 1;
+
   if (b.team === 'player') {
     for (const e of world.enemies) {
       if (!e.alive || e.shield > 0) continue;
+      if (b.hitIds && b.hitIds.includes(e.id)) continue;
       if (rectOverlap(bulletBox(b), tankHitbox(e))) {
-        b.alive = false;
         damageTank(world, e, dmg);
+        if ((b.pierce ?? 0) > 0) {
+          b.pierce = (b.pierce ?? 0) - 1;
+          if (!b.hitIds) b.hitIds = [];
+          b.hitIds.push(e.id);
+          return true;
+        }
+        b.alive = false;
         return true;
       }
     }

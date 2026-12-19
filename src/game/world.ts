@@ -1,9 +1,11 @@
-import type { Bullet, GameEvents, Intent, Mine, Particle, Powerup, SkillId, Tank } from '../types';
+import type { Bullet, GameEvents, Intent, Mine, Particle, Powerup, RoleId, SkillId, Tank } from '../types';
 import { EventBus } from '../core/eventbus';
 import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
 import { makeTank } from './entities';
-import { DASH_SPEED_MUL, PLAYER_START, SPAWN_INTERVAL, TILE, tankStats } from './rules';
+import {
+  DASH_SPEED_MUL, MAX_ENEMIES_ON_SCREEN, PLAYER_START, ROLES, SPAWN_INTERVAL, TILE, roleStats,
+} from './rules';
 import { tryMove } from './systems/movement';
 import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
@@ -28,12 +30,17 @@ export interface World {
   baseDestroyed: boolean;
   doubleShot: number;
   enemySpeedMul: number;
-  enemyLevel: number;
   spawnInterval: number;
-  skillCd: Record<SkillId, number>;
+  maxEnemies: number;
+  enemyLevel: number;
+  role: RoleId;
+  skillId: SkillId;
+  skillLv: number;
+  skillCd: number;
   dashTimer: number;
   slowTimer: number;
-  pendingSkill: SkillId | null;
+  slowMul: number;
+  pendingSkill: boolean;
   nextId: number;
   rng: Rng;
   bus: EventBus<GameEvents>;
@@ -43,12 +50,14 @@ export function createWorld(
   level: ParsedLevel,
   bus: EventBus<GameEvents>,
   seed: number = Date.now(),
+  role: RoleId = 'gale',
 ): World {
+  const s = roleStats(role, 1);
   return {
     level,
     grid: level.grid.map(row => row.slice()),
     brickMask: level.brickMask.map(row => row.slice()),
-    player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', tankStats('player', 1)),
+    player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', s, { level: 1, role }),
     enemies: [],
     bullets: [],
     powerups: [],
@@ -60,12 +69,17 @@ export function createWorld(
     baseDestroyed: false,
     doubleShot: 0,
     enemySpeedMul: 1,
-    enemyLevel: 1,
     spawnInterval: SPAWN_INTERVAL,
-    skillCd: { dash: 0, mine: 0, artillery: 0, slow: 0 },
+    maxEnemies: MAX_ENEMIES_ON_SCREEN,
+    enemyLevel: 1,
+    role,
+    skillId: ROLES[role].skill,
+    skillLv: 1,
+    skillCd: 0,
     dashTimer: 0,
     slowTimer: 0,
-    pendingSkill: null,
+    slowMul: 1,
+    pendingSkill: false,
     nextId: 2,
     rng: new Rng(seed),
     bus,
@@ -73,9 +87,9 @@ export function createWorld(
 }
 
 export function updateWorld(world: World, dt: number, intent: Intent): void {
-  if (world.pendingSkill !== null) {
-    useSkill(world, world.pendingSkill);
-    world.pendingSkill = null;
+  if (world.pendingSkill) {
+    useSkill(world);
+    world.pendingSkill = false;
   }
 
   const p = world.player;

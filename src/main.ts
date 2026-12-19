@@ -4,7 +4,7 @@ import { Sfx } from './audio/audio';
 import { Input, inRect, toLogicalPoint } from './core/input';
 import { startLoop } from './core/loop';
 import { attachBestPersistence } from './core/save';
-import { PAUSE_BTN, SKILL_TILES, isCoarsePointer } from './render/theme';
+import { MENU_ROLE_BTN, PAUSE_BTN, SKILL_TILE, isCoarsePointer, roleIndexAt } from './render/theme';
 
 const canvas = document.getElementById('c');
 if (!(canvas instanceof HTMLCanvasElement)) throw new Error('找不到 canvas#c');
@@ -44,24 +44,34 @@ input.attachTouch(canvas);
 
 input.setUiHitTest((x, y) => {
   if (game.phase !== 'playing') return false;
-  if (SKILL_TILES.some(t => inRect(t, x, y))) return true;
+  if (inRect(SKILL_TILE, x, y)) return true;
   return isCoarsePointer() && inRect(PAUSE_BTN, x, y);
 });
 
 // 触摸也能开始/继续/重开
 canvas.addEventListener('pointerdown', (e) => {
+  const p = toLogicalPoint(canvas, e);
+
   if (game.phase === 'playing') {
-    const p = toLogicalPoint(canvas, e);
-    for (const t of SKILL_TILES) {
-      if (inRect(t, p.x, p.y)) { game.requestSkill(t.id); return; }
-    }
+    if (inRect(SKILL_TILE, p.x, p.y)) { game.requestSkill(); return; }
     if (isCoarsePointer() && inRect(PAUSE_BTN, p.x, p.y)) { game.togglePause(); return; }
   }
-  if (game.phase === 'menu' || game.phase === 'levelClear' || game.phase === 'gameOver') {
+
+  if (game.phase === 'menu') {
+    if (inRect(MENU_ROLE_BTN, p.x, p.y)) { game.openRoleSelect(); return; }
     game.confirm();
-  } else if (game.phase === 'paused') {
-    game.togglePause();
+    return;
   }
+
+  if (game.phase === 'roleSelect') {
+    const idx = roleIndexAt(p.x, p.y);
+    if (idx >= 0) game.roleCursor = idx;
+    game.confirmRole();
+    return;
+  }
+
+  if (game.phase === 'levelClear' || game.phase === 'gameOver') game.confirm();
+  else if (game.phase === 'paused') game.togglePause();
 });
 
 // 切后台 / 切标签页：自动暂停并立刻停 BGM
@@ -79,10 +89,11 @@ input.onKeyDown((k) => {
   sfx.unlock();
   if (k === 'enter') game.confirm();
   else if (k === 'p') game.togglePause();
-  else if (k === '1') game.requestSkill('dash');
-  else if (k === '2') game.requestSkill('mine');
-  else if (k === '3') game.requestSkill('artillery');
-  else if (k === '4') game.requestSkill('slow');
+  else if (k === 'r') game.requestSkill();
+  else if (k === 'c') game.openRoleSelect();
+  else if (k === 'escape') game.cancelRoleSelect();
+  else if (k === 'arrowleft' || k === 'a') { if (game.phase === 'roleSelect') game.moveRoleCursor(-1); }
+  else if (k === 'arrowright' || k === 'd') { if (game.phase === 'roleSelect') game.moveRoleCursor(1); }
 });
 window.addEventListener('pointerdown', () => sfx.unlock());
 

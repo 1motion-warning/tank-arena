@@ -1,10 +1,10 @@
-import type { Dir, EnemyType, SkillId } from '../types';
+import type { Dir, EnemyType, RoleId, SkillId } from '../types';
 
 export const TILE = 16;
 export const COLS = 13;
 export const ROWS = 13;
-export const FIELD_W = COLS * TILE;   // 208
-export const FIELD_H = ROWS * TILE;   // 208
+export const FIELD_W = COLS * TILE;
+export const FIELD_H = ROWS * TILE;
 export const VIEW_W = 320;
 export const VIEW_H = 240;
 
@@ -22,15 +22,8 @@ export const TILE_WATER = 3;
 export const TILE_GRASS = 4;
 export const TILE_BASE = 5;
 
-export const MAX_ENEMIES_ON_SCREEN = 4;
-export const SPAWN_INTERVAL = 2.0;
-export const PLAYER_LIVES = 3;
-export const RESPAWN_SHIELD = 2;
-export const SPAWN_POINTS: ReadonlyArray<readonly [number, number]> = [[0, 0], [6, 0], [12, 0]];
-export const BASE_TILE = { tx: 6, ty: 12 } as const;
-export const PLAYER_START = { tx: 4, ty: 12 } as const;
+/* ================= 战斗 2.0 ================= */
 
-// ---- 战斗 2.0：基础属性 + 每级成长 ----
 export interface TankBaseStats {
   hp: number;
   speed: number;
@@ -67,7 +60,6 @@ export const ENEMY_STATS: Record<EnemyType, TankBaseStats> = {
   bomber: { hp: 30, speed: 95, dmg: 30, fireRate: 99,   bulletSpeed: 0,   hpGain: 4, spdGain: 0.02, dmgGain: 3,   rateGain: 0,     score: 200 },
 };
 
-/** 按等级计算属性：HP 线性、速度百分比、伤害线性、射速递减（下限 55%） */
 export function tankStats(kind: 'player' | EnemyType, level: number): CombatStats {
   const base = kind === 'player' ? PLAYER_BASE : ENEMY_STATS[kind];
   const lv = Math.max(1, Math.floor(level));
@@ -82,34 +74,10 @@ export function tankStats(kind: 'player' | EnemyType, level: number): CombatStat
   };
 }
 
-/** 玩家等级：每 300 分升 1 级 */
 export const PLAYER_LEVEL_STEP = 300;
 export function playerLevel(score: number): number {
   return 1 + Math.floor(Math.max(0, score) / PLAYER_LEVEL_STEP);
 }
-
-// 技能/爆炸伤害
-export const ARTILLERY_DMG = 30;
-export const MINE_DMG = 60;
-export const GRENADE_DMG = 50;
-
-// ===== T-016 技能系统 =====
-export const SKILL_IDS: SkillId[] = ['dash', 'mine', 'artillery', 'slow'];
-
-export const SKILLS: Record<SkillId, { cd: number; name: string }> = {
-  dash:      { cd: 5,  name: 'DASH' },
-  mine:      { cd: 8,  name: 'MINE' },
-  artillery: { cd: 12, name: 'ARTILLERY' },
-  slow:      { cd: 15, name: 'SLOW' },
-};
-
-export const DASH_TIME = 0.25;
-export const DASH_SPEED_MUL = 3;
-export const MINE_TTL = 5;
-export const MINE_RADIUS = 32;     // 2 格
-export const ARTILLERY_SHOTS = 3;
-export const SLOW_TIME = 4;
-export const SLOW_MUL = 0.5;
 
 /** @deprecated 用 tankStats('player', level) */
 export const PLAYER_STATS = {
@@ -118,3 +86,98 @@ export const PLAYER_STATS = {
   fireRate: PLAYER_BASE.fireRate,
   bulletSpeed: PLAYER_BASE.bulletSpeed,
 } as const;
+
+/* ================= 道具 ================= */
+
+export const POWERUP_TTL = 12;
+export const DROP_CHANCE = 0.15;
+export const SHIELD_TIME = 8;
+export const DOUBLE_SHOT_TIME = 15;
+export const GRENADE_RADIUS = 80;
+export const GRENADE_DMG = 50;
+
+/* ================= 技能（T-031：角色绑定 + 百分比成长） ================= */
+
+export const SKILL_LV_MAX = 5;
+
+export const SKILLS: Record<SkillId, { cd: number; name: string; glyph: string }> = {
+  dash:      { cd: 4,  name: 'DASH',      glyph: 'D' },
+  shield:    { cd: 11, name: 'SHIELD',    glyph: 'S' },
+  pierce:    { cd: 9,  name: 'PIERCE',    glyph: 'P' },
+  artillery: { cd: 11, name: 'ARTILLERY', glyph: 'A' },
+  mine:      { cd: 7,  name: 'MINE',      glyph: 'M' },
+  slow:      { cd: 14, name: 'SLOW',      glyph: 'F' },
+};
+
+export interface RoleDef {
+  name: string;
+  alias: string;
+  skill: SkillId;
+  color: string;
+  passive: string;
+}
+
+export const ROLES: Record<RoleId, RoleDef> = {
+  gale:    { name: 'GALE',    alias: 'URANUS',     skill: 'dash',      color: '#3f9a58', passive: '+10% SPEED' },
+  bastion: { name: 'BASTION', alias: 'POLYPHEMUS', skill: 'shield',    color: '#2f6fd0', passive: '+20 MAX HP' },
+  eye:     { name: 'THE EYE', alias: 'LYNCEUS',    skill: 'pierce',    color: '#e08a2f', passive: '+25% BULLET SPEED' },
+  zeus:    { name: 'ZEUS',    alias: '',           skill: 'artillery', color: '#8a4fd0', passive: '+15% DAMAGE' },
+  sapper:  { name: 'SAPPER',  alias: 'HERACLES',   skill: 'mine',      color: '#b0302a', passive: '-15% SKILL CD' },
+  froze:   { name: 'FROZE',   alias: 'KHIONE',     skill: 'slow',      color: '#2fa39a', passive: '+20% SKILL TIME' },
+};
+
+export const ROLE_IDS: RoleId[] = ['gale', 'bastion', 'eye', 'zeus', 'sapper', 'froze'];
+
+/** 技能等级倍率：每级 ×1.2（5 级 ×1.8） */
+export function skillMult(lv: number): number {
+  const l = Math.max(1, Math.min(SKILL_LV_MAX, Math.floor(lv)));
+  return 1 + 0.2 * (l - 1);
+}
+
+/** 技能冷却：基础 × 0.9^(lv-1) × 角色冷却被动 */
+export function skillCd(skill: SkillId, lv: number, role: RoleId): number {
+  const l = Math.max(1, Math.min(SKILL_LV_MAX, Math.floor(lv)));
+  const base = SKILLS[skill].cd;
+  const roleMult = role === 'sapper' ? 0.85 : 1;
+  return base * Math.pow(0.9, l - 1) * roleMult;
+}
+
+/** 角色被动应用到玩家属性 */
+export function roleStats(role: RoleId, level: number): CombatStats {
+  const s = tankStats('player', level);
+  if (role === 'gale') s.speed *= 1.10;
+  else if (role === 'bastion') { s.maxHp += 20; s.hp = s.maxHp; }
+  else if (role === 'eye') s.bulletSpeed *= 1.25;
+  else if (role === 'zeus') s.dmg *= 1.15;
+  return s;
+}
+
+/** 技能效果常量（Lv1 基础值，实际乘以 skillMult(lv)） */
+export const DASH_TIME = 0.25;
+export const DASH_SPEED_MUL = 3;
+export const DASH_DMG = 20;
+export const SKILL_SHIELD_TIME = 4;
+export const PIERCE_TARGETS = 3;
+export const PIERCE_DMG_MUL = 1.5;
+export const ARTILLERY_SHOTS = 3;
+export const ARTILLERY_DMG = 30;
+export const MINE_TTL = 5;
+export const MINE_RADIUS = 32;
+export const MINE_DMG = 60;
+export const SLOW_TIME = 4;
+export const SLOW_AMOUNT = 0.5;
+export const SLOW_MAX_AMOUNT = 0.75;
+
+/* ================= 关卡 / 难度 ================= */
+
+export const MAX_ENEMIES_ON_SCREEN = 4;
+export const SPAWN_INTERVAL = 2.0;
+export const PLAYER_LIVES = 3;
+export const RESPAWN_SHIELD = 2;
+export const SPAWN_POINTS: ReadonlyArray<readonly [number, number]> = [[0, 0], [6, 0], [12, 0]];
+export const BASE_TILE = { tx: 6, ty: 12 } as const;
+export const PLAYER_START = { tx: 4, ty: 12 } as const;
+
+export const STAGE_MAX_ENEMIES = [3, 3, 4, 4, 4, 5];
+export const STAGE_SPAWN_BASE = 2.2;
+export const STAGE_SPAWN_STEP = 0.1;
