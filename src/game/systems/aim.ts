@@ -1,5 +1,6 @@
 import type { Dir, Intent, Tank } from '../../types';
 import type { World } from '../world';
+import { canSee } from './visibility';
 
 export const DIR_ANGLE: Record<Dir, number> = {
   0: -Math.PI / 2,
@@ -23,6 +24,7 @@ export function autoAim(world: World, t: Tank): number | null {
   let bestD = Infinity;
   for (const e of world.enemies) {
     if (!e.alive) continue;
+    if (!canSee(world, t, e)) continue;   // 草丛里看不见，不自动瞄
     const dx = e.x - t.x;
     const dy = e.y - t.y;
     const d = dx * dx + dy * dy;

@@ -2,11 +2,14 @@ import type { Dir, Tank } from '../../types';
 import {
   BASE_TILE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE, TURRET_AIM_TOL, TURRET_TURN_RATE,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_GRASS, TILE_STEEL, TILE_WATER,
+  TILE_SWAMP, TILE_BRIDGE, TILE_LAVA, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../rules';
 import type { World } from '../world';
 import { canPlace, tryMove } from './movement';
 import { damageTank, fire, killTank } from './combat';
 import { turnToward } from './aim';
+import { canSee } from './visibility';
+import { terrainSpeedMul } from './terrain';
 
 /** 流场：每格到目标（基地相邻格 / 玩家所在格）的最小代价，不可达为 -1。 */
 export interface FlowField {
@@ -19,9 +22,9 @@ export const AIM_PLAYER_RADIUS = 5;
 
 function passCost(t: number): number {
   if (t === TILE_EMPTY || t === TILE_GRASS) return COST_OPEN;
-  if (t === TILE_BRICK) return COST_BRICK;
-  if (t === TILE_STEEL || t === TILE_WATER || t === TILE_BASE) return -1;
-  return COST_OPEN;
+  if (t === TILE_SWAMP || t === TILE_BRIDGE) return COST_OPEN;
+  if (t === TILE_BRICK || t === TILE_CRATE) return COST_BRICK;
+  return -1; // STEEL / WATER / BASE / LAVA / BRIDGE_BROKEN / ROCK
 }
 
 export function buildFlowField(grid: number[][], targetTx: number, targetTy: number): FlowField {
@@ -127,6 +130,7 @@ function canStep(world: World, t: Tank, d: Dir): boolean {
  */
 export function pickAim(world: World, t: Tank): boolean {
   if (!world.player.alive) return true;
+  if (!canSee(world, t, world.player)) return true;   // ← 新增：看不见就冲基地
   const [px, py] = tileOf(world.player);
   const [tx, ty] = tileOf(t);
   const dPlayer = Math.abs(px - tx) + Math.abs(py - ty);
@@ -138,7 +142,7 @@ export function pickAim(world: World, t: Tank): boolean {
 
 /** 有直线视野的目标：先玩家后基地 */
 function losTarget(world: World, e: Tank): Dir | null {
-  if (world.player.alive) {
+  if (world.player.alive && canSee(world, e, world.player)) {
     const d = losDirTo(world, e, world.player.x, world.player.y);
     if (d !== null) return d;
   }
@@ -243,7 +247,7 @@ export function updateEnemy(world: World, e: Tank, dt: number): void {
   }
   const others = world.enemies.filter(o => o !== e && o.alive);
   if (world.player.alive) others.push(world.player);
-  tryMove(world.grid, e, e.dir, world.slowTimer > 0 ? dt * world.slowMul : dt, others);
+  tryMove(world.grid, e, e.dir, (world.slowTimer > 0 ? dt * world.slowMul : dt) * terrainSpeedMul(world, e), others);
 
   // 开火：视野内 → 转向必开火；狙击手只吃视野；其余保留撞砖 + 3% 随机
   if (e.cd <= 0) {
@@ -281,7 +285,7 @@ function updateBomber(world: World, e: Tank, dt: number): void {
   }
   const others = world.enemies.filter(o => o !== e && o.alive);
   if (world.player.alive) others.push(world.player);
-  tryMove(world.grid, e, e.dir, world.slowTimer > 0 ? dt * world.slowMul : dt, others);
+  tryMove(world.grid, e, e.dir, (world.slowTimer > 0 ? dt * world.slowMul : dt) * terrainSpeedMul(world, e), others);
 
   if (world.player.alive &&
       Math.abs(world.player.x - e.x) < 14 &&

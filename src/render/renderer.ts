@@ -4,12 +4,14 @@ import type { World } from '../game/world';
 import {
   COLS, DIRS, FIELD_H, FIELD_W, ROWS, ROLES, ROLE_IDS, SKILLS, TILE, skillCd,
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
+  TILE_SWAMP, TILE_LAVA, TILE_BRIDGE, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../game/rules';
 import {
   FIELD_X, FIELD_Y, FIRE_BTN, FONT, INK, INK_SOFT, JOY, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SCORE_Y, SKILL_TILE, STYLE,
   APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
 } from './theme';
 import { touchUi } from '../core/input';
+import { isHiddenFrom, nearHidden } from '../game/systems/visibility';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
 const FIELD_SX = FIELD_W * SCALE;
@@ -309,21 +311,33 @@ export class Renderer {
 
     this.drawWalls(ctx, w);
 
-    for (const e of w.enemies) if (e.alive) this.drawTank(ctx, e);
+    for (const e of w.enemies) {
+      if (!e.alive) continue;
+      if (isHiddenFrom(w, w.player, e)) continue;   // 草丛内不可见
+      this.drawTank(ctx, e);
+    }
     if (w.player.alive) this.drawTank(ctx, w.player);
 
     this.drawPowerups(ctx, w);
+    this.drawBushes(ctx, w);
 
-    for (const m of w.mines) {
+    // 小眼睛：隐藏敌人在玩家 2 格内
+    for (const e of w.enemies) {
+      if (!e.alive) continue;
+      if (!nearHidden(w, w.player, e)) continue;
+      const ex = (e.x + 8) * S;
+      const ey = (e.y + 8) * S - 18;
+      ctx.fillStyle = WHITE;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey, 7, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.arc((m.x + 8) * S, (m.y + 8) * S, 3.5, 0, Math.PI * 2);
+      ctx.arc(ex, ey, 2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = TANK_COLORS.normal;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc((m.x + 8) * S, (m.y + 8) * S, 5.5, 0, Math.PI * 2);
-      ctx.stroke();
     }
 
     ctx.fillStyle = INK;
@@ -395,18 +409,75 @@ export class Renderer {
           ctx.beginPath();
           ctx.arc(px + t / 2, py + t / 2, 4, 0, Math.PI * 2);
           ctx.fill();
+        } else if (g === TILE_SWAMP) {
+          ctx.fillStyle = '#c9d6c0';
+          ctx.fillRect(px, py, t, t);
+          ctx.fillStyle = '#5c8a5a';
+          for (let i = 0; i < 3; i++) ctx.fillRect(px + 4 + i * 9, py + 6 + (i % 2) * 10, 6, 2);
+        } else if (g === TILE_LAVA) {
+          ctx.fillStyle = TANK_COLORS.normal;
+          ctx.fillRect(px, py, t, t);
+          ctx.strokeStyle = WHITE;
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 2; i++) {
+            const yy = py + 8 + i * 14;
+            ctx.beginPath();
+            ctx.moveTo(px + 2, yy);
+            ctx.quadraticCurveTo(px + t / 4, yy - 4, px + t / 2, yy);
+            ctx.quadraticCurveTo(px + (t * 3) / 4, yy + 4, px + t - 2, yy);
+            ctx.stroke();
+          }
+        } else if (g === TILE_BRIDGE) {
+          ctx.fillStyle = '#d8c9a3';
+          ctx.fillRect(px, py, t, t);
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.moveTo(px + 4 + i * 11, py);
+            ctx.lineTo(px + 4 + i * 11, py + t);
+            ctx.stroke();
+          }
+        } else if (g === TILE_BRIDGE_BROKEN) {
+          ctx.fillStyle = WHITE;
+          ctx.fillRect(px, py, t, t);
+          ctx.strokeStyle = INK_SOFT;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeRect(px + 2, py + 2, t - 4, t - 4);
+          ctx.setLineDash([]);
+        } else if (g === TILE_ROCK) {
+          ctx.fillStyle = '#4a4a4a';
+          ctx.fillRect(px, py, t, t);
+          ctx.fillStyle = '#8a8a8a';
+          ctx.fillRect(px + 5, py + 5, 8, 6);
+        } else if (g === TILE_CRATE) {
+          ctx.fillStyle = '#8b4a2f';
+          ctx.fillRect(px, py, t, t);
+          ctx.strokeStyle = INK;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 1, py + 1, t - 2, t - 2);
+          ctx.beginPath();
+          ctx.moveTo(px + 2, py + 2);
+          ctx.lineTo(px + t - 2, py + t - 2);
+          ctx.moveTo(px + t - 2, py + 2);
+          ctx.lineTo(px + 2, py + t - 2);
+          ctx.stroke();
         }
       }
     }
+  }
 
-    ctx.fillStyle = TANK_COLORS.player;
+  private drawBushes(ctx: CanvasRenderingContext2D, w: World): void {
+    const S = SCALE;
+    ctx.fillStyle = '#3f6b2a';
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         if (w.grid[y][x] !== TILE_GRASS) continue;
         const px = x * TILE * S;
         const py = y * TILE * S;
-        for (let i = 0; i < 4; i++) {
-          ctx.fillRect(px + 5 + (i % 2) * 14, py + 7 + Math.floor(i / 2) * 12, 3, 3);
+        for (let i = 0; i < 6; i++) {
+          ctx.fillRect(px + 3 + (i % 2) * 12, py + 4 + Math.floor(i / 2) * 9, 4, 4);
         }
       }
     }

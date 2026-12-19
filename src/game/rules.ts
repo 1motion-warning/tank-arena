@@ -21,6 +21,12 @@ export const TILE_STEEL = 2;
 export const TILE_WATER = 3;
 export const TILE_GRASS = 4;
 export const TILE_BASE = 5;
+export const TILE_SWAMP = 6;          // 沼泽（减速 40%）
+export const TILE_LAVA = 7;           // 岩浆（阻挡 + 相邻受伤）
+export const TILE_BRIDGE = 8;         // 桥（可通行）
+export const TILE_BRIDGE_BROKEN = 9;  // 断桥（阻挡）
+export const TILE_ROCK = 10;          // 岩石（阻挡，不可破）
+export const TILE_CRATE = 11;         // 木箱/集装箱（阻挡，可破 60 HP）
 
 /* ================= 战斗 2.0 ================= */
 
@@ -185,3 +191,10 @@ export const STAGE_SPAWN_STEP = 0.1;
 export const AIM_TURN_RATE = 5;        // 玩家炮塔转速（rad/s）
 export const TURRET_TURN_RATE = 1.2;   // 敌方炮台转速（rad/s）
 export const TURRET_AIM_TOL = 0.15;    // 炮台开火容差（rad）
+
+/* ================= 地形（T-033b） ================= */
+export const CRATE_HP = 60;
+export const SWAMP_MUL = 0.6;
+export const LAVA_DMG = 20;
+export const LAVA_CD = 1.0;
+export const BUSH_EYE_RANGE = 2;      // 小眼睛提示距离（格）

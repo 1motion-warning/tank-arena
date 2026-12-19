@@ -1,7 +1,7 @@
 import type { Bullet, Dir, Tank } from '../../types';
 import {
   BULLET_SIZE, COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
-  TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL,
+  TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL, TILE_CRATE, TILE_ROCK,
 } from '../rules';
 import type { World } from '../world';
 import { bulletBox, rectOverlap, tankHitbox } from './collision';
@@ -99,6 +99,21 @@ export function hitTile(world: World, b: Bullet): boolean {
     const destroyed = world.brickMask[ty][tx] === 0;
     if (destroyed) world.grid[ty][tx] = TILE_EMPTY;
     world.bus.emit('tile:hit', { tx, ty, destroyed });
+    return true;
+  }
+  if (g === TILE_CRATE) {
+    world.crateHp[ty][tx] -= (b.dmg ?? 1);
+    b.alive = false;
+    spawnDust(world, cx, cy);
+    const destroyed = world.crateHp[ty][tx] <= 0;
+    if (destroyed) world.grid[ty][tx] = TILE_EMPTY;
+    world.bus.emit('tile:hit', { tx, ty, destroyed });
+    return true;
+  }
+  if (g === TILE_ROCK) {
+    b.alive = false;
+    spawnDust(world, cx, cy);
+    world.bus.emit('tile:hit', { tx, ty, destroyed: false });
     return true;
   }
   if (g === TILE_STEEL) {

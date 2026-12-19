@@ -1,4 +1,4 @@
-import type { Bullet, GameEvents, Intent, Mine, Particle, Powerup, RoleId, SkillId, Tank } from '../types';
+import type { Bullet, GameEvents, Intent, Mine, Particle, Powerup, RoleId, SkillId, Tank, ThemeId } from '../types';
 import { EventBus } from '../core/eventbus';
 import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
@@ -14,11 +14,17 @@ import { updateSpawner } from './systems/spawner';
 import { updateParticles } from './systems/fx';
 import { updatePowerups } from './systems/powerup';
 import { updateSkills, useSkill } from './systems/skills';
+import { buildBushIds } from './systems/visibility';
+import { terrainSpeedMul, updateTerrain } from './systems/terrain';
 
 export interface World {
   level: ParsedLevel;
   grid: number[][];
   brickMask: number[][];
+  theme: ThemeId;
+  crateHp: number[][];
+  bushIds: number[][];
+  lavaCd: number;
   player: Tank;
   enemies: Tank[];
   bullets: Bullet[];
@@ -58,6 +64,10 @@ export function createWorld(
     level,
     grid: level.grid.map(row => row.slice()),
     brickMask: level.brickMask.map(row => row.slice()),
+    theme: level.theme,
+    crateHp: level.crateHp.map(r => r.slice()),
+    bushIds: buildBushIds(level.grid),
+    lavaCd: 0,
     player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', s, { level: 1, role, aim: -Math.PI / 2 }),
     enemies: [],
     bullets: [],
@@ -103,7 +113,8 @@ export function updateWorld(world: World, dt: number, intent: Intent): void {
     }
     if (intent.moveDir !== null) {
       const baseSpeed = p.speed;
-      if (world.dashTimer > 0) p.speed = baseSpeed * DASH_SPEED_MUL;
+      const mul = terrainSpeedMul(world, p) * (world.dashTimer > 0 ? DASH_SPEED_MUL : 1);
+      p.speed = baseSpeed * mul;
       tryMove(world.grid, p, intent.moveDir, dt, world.enemies);
       p.speed = baseSpeed;
     }
@@ -122,6 +133,7 @@ export function updateWorld(world: World, dt: number, intent: Intent): void {
   updateSpawner(world, dt);
   updatePowerups(world, dt);
   updateSkills(world, dt);
+  updateTerrain(world, dt);
   updateParticles(world, dt);
   world.shake *= 0.88;
 }

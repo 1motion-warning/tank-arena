@@ -2,10 +2,14 @@ import type { Dir, Tank } from '../../types';
 import {
   DIRS, FIELD_H, FIELD_W, SNAP, TANK_SIZE,
   TILE_BASE, TILE_BRICK, TILE_STEEL, TILE_WATER, TILE,
+  TILE_LAVA, TILE_BRIDGE_BROKEN, TILE_ROCK, TILE_CRATE,
 } from '../rules';
 
 export function tileBlocks(t: number): boolean {
-  return t === TILE_BRICK || t === TILE_STEEL || t === TILE_WATER || t === TILE_BASE;
+  return (
+    t === TILE_BRICK || t === TILE_STEEL || t === TILE_WATER || t === TILE_BASE ||
+    t === TILE_LAVA || t === TILE_BRIDGE_BROKEN || t === TILE_ROCK || t === TILE_CRATE
+  );
 }
 
 export function blockedByTile(grid: number[][], x: number, y: number): boolean {

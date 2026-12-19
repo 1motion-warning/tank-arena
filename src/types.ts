@@ -6,6 +6,7 @@ export type SkillId = 'dash' | 'shield' | 'pierce' | 'artillery' | 'mine' | 'slo
 export type RoleId = 'gale' | 'bastion' | 'eye' | 'zeus' | 'sapper' | 'froze';
 export type Phase = 'menu' | 'roleSelect' | 'playing' | 'paused' | 'levelClear' | 'gameOver';
 export type GameMode = 'campaign' | 'endless' | 'daily';
+export type ThemeId = 'beach' | 'swamp' | 'volcano' | 'desert' | 'ruins';
 
 export interface Mine {
   id: number;
@@ -89,6 +90,7 @@ export type GameEvents = {
 export interface LevelData {
   id: string;
   name: string;
+  theme?: ThemeId;
   map: string[];
   enemyQueue: EnemyType[];
 }
