@@ -100,7 +100,7 @@ export class Renderer {
       ctx.fillText(t, VIEW_W / 2, y);
     };
 
-    center('坦克大战  ·  v2.0', 42, `600 10px ${FONT}`, INK_SOFT);
+    center('tank-arena  ·  v2.0', 42, `600 10px ${FONT}`, INK_SOFT);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -108,8 +108,8 @@ export class Renderer {
     ctx.lineTo(580, 58);
     ctx.stroke();
 
-    center('坦克大战', 130, `700 52px ${FONT}`, INK);
-    center('2D 坦克大战  ·  Canvas 版', 176, `500 10px ${FONT}`, INK_SOFT);
+    center('tank-arena', 130, `700 52px ${FONT}`, INK);
+    center('2D tank-arena  ·  Canvas 版', 176, `500 10px ${FONT}`, INK_SOFT);
 
     const items = game.menuItems();
     for (let i = 0; i < items.length; i++) {
