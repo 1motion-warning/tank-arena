@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '../src/core/eventbus';
 import { parseLevel } from '../src/game/level';
-import { createWorld } from '../src/game/world';
+import { createWorld, type World } from '../src/game/world';
 import { makeTank } from '../src/game/entities';
-import { buildFlowField, chooseDir, getFlowField } from '../src/game/systems/ai';
-import { updateEnemy } from '../src/game/systems/ai';
+import {
+  buildFlowField, chooseDir, getFlowField, losDirTo, pickAim, updateEnemy,
+} from '../src/game/systems/ai';
 import {
   BASE_TILE, COLS, DIRS, ENEMY_STATS, ROWS,
   TILE_BASE, TILE_BRICK, TILE_EMPTY, TILE_STEEL, TILE,
@@ -12,9 +13,8 @@ import {
 import type { GameEvents, LevelData } from '../src/types';
 import level01 from '../src/data/levels/level01.json';
 
-const makeWorld = () => {
+const makeWorld = (): World => {
   const w = createWorld(parseLevel(level01 as unknown as LevelData), new EventBus<GameEvents>(), 1);
-  // 清空地图，只保留基地，便于精确构造场景
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) w.grid[y][x] = TILE_EMPTY;
   }
@@ -25,6 +25,10 @@ const makeWorld = () => {
 const tileOf = (t: { x: number; y: number }): [number, number] =>
   [Math.floor((t.x + 8) / TILE), Math.floor((t.y + 8) / TILE)];
 
+function forceRng(w: World, v: number): void {
+  (w.rng as unknown as { next: () => number }).next = () => v;
+}
+
 describe('flow field pathfinding', () => {
   it('基地相邻格距离为 0，基地本身阻挡，远处可达', () => {
     const w = makeWorld();
@@ -32,8 +36,8 @@ describe('flow field pathfinding', () => {
     expect(f.dist[BASE_TILE.ty][BASE_TILE.tx - 1]).toBe(0);
     expect(f.dist[BASE_TILE.ty][BASE_TILE.tx + 1]).toBe(0);
     expect(f.dist[BASE_TILE.ty - 1][BASE_TILE.tx]).toBe(0);
-    expect(f.dist[BASE_TILE.ty][BASE_TILE.tx]).toBe(-1); // 基地不可进入
-    expect(f.dist[0][0]).toBeGreaterThan(0); // 空旷处可达
+    expect(f.dist[BASE_TILE.ty][BASE_TILE.tx]).toBe(-1);
+    expect(f.dist[0][0]).toBeGreaterThan(0);
   });
 
   it('钢墙硬阻挡：被围住的格子不可达', () => {
@@ -49,17 +53,16 @@ describe('flow field pathfinding', () => {
     const w = makeWorld();
     const open = buildFlowField(w.grid, BASE_TILE.tx, BASE_TILE.ty);
     const openDist = open.dist[5][6];
-    // L 形：横向 y=6, x=4..8 + 竖向 x=8, y=6..11
     for (let x = 4; x <= 8; x++) w.grid[6][x] = TILE_BRICK;
     for (let y = 6; y <= 11; y++) w.grid[y][8] = TILE_BRICK;
     const walled = buildFlowField(w.grid, BASE_TILE.tx, BASE_TILE.ty);
-    expect(walled.dist[5][6]).toBeGreaterThan(openDist); // 绕路更远
-    expect(walled.dist[5][6]).toBeGreaterThan(0); // 仍能绕到
+    expect(walled.dist[5][6]).toBeGreaterThan(openDist);
+    expect(walled.dist[5][6]).toBeGreaterThan(0);
   });
 
   it('chooseDir 沿流场梯度下降', () => {
     const w = makeWorld();
-    w.player.alive = false; // 强制以基地为目标，避免随机目标干扰
+    w.player.alive = false;
     const e = makeTank(700, 'enemy', 0, 0, 'normal', ENEMY_STATS.normal);
     w.enemies.push(e);
     const f = getFlowField(w, true);
@@ -73,43 +76,122 @@ describe('flow field pathfinding', () => {
 
   it('砖墙被打掉后流场缓存失效并重算', () => {
     const w = makeWorld();
-    // y=10 整行钢墙，只留 x=6 一格砖墙，逼迫流场穿砖
     for (let x = 0; x < COLS; x++) w.grid[10][x] = TILE_STEEL;
     w.grid[10][6] = TILE_BRICK;
     const f1 = getFlowField(w, true);
     const d1 = f1.dist[9][6];
     expect(d1).toBeGreaterThan(0);
 
-    // 打掉砖墙
     w.grid[10][6] = TILE_EMPTY;
     w.bus.emit('tile:hit', { tx: 6, ty: 10, destroyed: true });
     const f2 = getFlowField(w, true);
-    expect(f2).not.toBe(f1); // 缓存已失效
-    expect(f2.dist[9][6]).toBeLessThan(d1); // 代价下降
+    expect(f2).not.toBe(f1);
+    expect(f2.dist[9][6]).toBeLessThan(d1);
   });
 
   it('正前方砖墙时主动开火', () => {
     const w = makeWorld();
     const e = makeTank(701, 'enemy', 0, 0, 'normal', ENEMY_STATS.normal);
-    e.dir = 2; // 向下
-    e.aiTimer = 999; // 阻止 chooseDir 改变朝向
+    e.dir = 2;
+    e.aiTimer = 999;
     w.enemies.push(e);
-    w.grid[1][0] = TILE_BRICK; // 正前方 tile = (0,1)
+    w.grid[1][0] = TILE_BRICK;
     const before = w.bullets.length;
     updateEnemy(w, e, 1 / 60);
-    expect(w.bullets.length).toBeGreaterThan(before); // 触发了开火
+    expect(w.bullets.length).toBeGreaterThan(before);
     expect(w.bullets[0].team).toBe('enemy');
   });
+});
 
+describe('chooseDir on base bricks', () => {
   it('贴基地砖墙时保持面向砖墙（不跑开）', () => {
     const w = makeWorld();
-    // 复刻关卡 1 的基地包围：左/右/上三块砖
-    for (const [x, y] of [[5, 12], [7, 12], [6, 11]]) w.grid[y][x] = TILE_BRICK;
+    for (const [x, y] of [[5, 12], [7, 12], [6, 11]] as const) w.grid[y][x] = TILE_BRICK;
     const e = makeTank(702, 'enemy', 6 * TILE, 10 * TILE, 'normal', ENEMY_STATS.normal);
-    e.dir = 0; // 先朝上，验证会被纠成朝下
+    e.dir = 0;
     w.enemies.push(e);
-    w.player.alive = false; // 强制目标=基地
+    w.player.alive = false;
+    expect(chooseDir(w, e)).toBe(2);
+  });
+});
 
-    expect(chooseDir(w, e)).toBe(2); // 2 = 下，正对 (6,11) 的砖
+describe('line of sight (T-022)', () => {
+  it('同列无遮挡：转向玩家并立即开火', () => {
+    const w = makeWorld();
+    const e = makeTank(710, 'enemy', 6 * TILE, 2 * TILE, 'normal', ENEMY_STATS.normal);
+    e.dir = 0;
+    e.aiTimer = 999;
+    w.enemies.push(e);
+    w.player.x = 6 * TILE;
+    w.player.y = 10 * TILE;
+    forceRng(w, 0.9);
+
+    expect(losDirTo(w, e, w.player.x, w.player.y)).toBe(2);
+
+    updateEnemy(w, e, 1 / 60);
+
+    expect(e.dir).toBe(2);
+    expect(w.bullets.some(b => b.team === 'enemy')).toBe(true);
+  });
+
+  it('中间有砖墙：不因视线开火，方向不变', () => {
+    const w = makeWorld();
+    const e = makeTank(711, 'enemy', 6 * TILE, 2 * TILE, 'normal', ENEMY_STATS.normal);
+    e.dir = 0;
+    e.aiTimer = 999;
+    w.enemies.push(e);
+    w.player.x = 6 * TILE;
+    w.player.y = 10 * TILE;
+    w.grid[6][6] = TILE_BRICK;
+    forceRng(w, 0.9);
+
+    expect(losDirTo(w, e, w.player.x, w.player.y)).toBeNull();
+
+    updateEnemy(w, e, 1 / 60);
+
+    expect(e.dir).toBe(0);
+    expect(w.bullets).toHaveLength(0);
+  });
+});
+
+describe('pickAim (T-023)', () => {
+  it('5 格内必追玩家', () => {
+    const w = makeWorld();
+    const e = makeTank(720, 'enemy', 6 * TILE, 10 * TILE, 'normal', ENEMY_STATS.normal);
+    w.enemies.push(e);
+    w.player.x = 6 * TILE;
+    w.player.y = 11 * TILE;
+    forceRng(w, 0.99);
+    expect(pickAim(w, e)).toBe(false);
+  });
+
+  it('玩家死亡 → 一律冲基地', () => {
+    const w = makeWorld();
+    const e = makeTank(721, 'enemy', 6 * TILE, 10 * TILE, 'normal', ENEMY_STATS.normal);
+    w.enemies.push(e);
+    w.player.alive = false;
+    forceRng(w, 0);
+    expect(pickAim(w, e)).toBe(true);
+  });
+
+  it('远离玩家时按概率：rng 高→基地，rng 低→玩家', () => {
+    const w = makeWorld();
+    const e = makeTank(722, 'enemy', 0, 0, 'normal', ENEMY_STATS.normal);
+    w.enemies.push(e);
+    forceRng(w, 0.9);
+    expect(pickAim(w, e)).toBe(true);
+    forceRng(w, 0.1);
+    expect(pickAim(w, e)).toBe(false);
+  });
+
+  it('每次思考都重算（不再一次性锁定）', () => {
+    const w = makeWorld();
+    const e = makeTank(723, 'enemy', 0, 0, 'normal', ENEMY_STATS.normal);
+    w.enemies.push(e);
+    forceRng(w, 0.9);
+    expect(pickAim(w, e)).toBe(true);
+    w.player.x = 1 * TILE;
+    w.player.y = 1 * TILE;
+    expect(pickAim(w, e)).toBe(false);
   });
 });
