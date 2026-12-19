@@ -4,7 +4,7 @@ import { parseLevel } from '../src/game/level';
 import { createWorld } from '../src/game/world';
 import { hitTile, hitTank } from '../src/game/systems/combat';
 import { makeTank } from '../src/game/entities';
-import { ENEMY_STATS, TILE, TILE_STEEL } from '../src/game/rules';
+import { BASE_TILE, ENEMY_STATS, TILE, TILE_STEEL } from '../src/game/rules';
 import type { Bullet, GameEvents, LevelData } from '../src/types';
 import level01 from '../src/data/levels/level01.json';
 
@@ -48,7 +48,7 @@ describe('base', () => {
     const w = makeWorld();
     const got: Array<{ x: number; y: number }> = [];
     w.bus.on('base:destroyed', (p) => got.push(p));
-    const b = bulletAtTile(6, 12);
+    const b = bulletAtTile(BASE_TILE.tx, BASE_TILE.ty);
     expect(hitTile(w, b)).toBe(true);
     expect(w.baseDestroyed).toBe(true);
     expect(b.alive).toBe(false);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Game } from '../src/game/game';
 import { makeTank } from '../src/game/entities';
 import { hitTile, hitTank } from '../src/game/systems/combat';
-import { ENEMY_STATS, PLAYER_START, RESPAWN_SHIELD, TILE } from '../src/game/rules';
+import { BASE_TILE, ENEMY_STATS, PLAYER_START, RESPAWN_SHIELD, TILE } from '../src/game/rules';
 import type { Bullet } from '../src/types';
 
 const idle = { moveDir: null, fire: false } as const;
@@ -46,8 +46,8 @@ describe('game flow', () => {
 
     const b: Bullet = {
       id: 901,
-      x: 6 * TILE + 6,
-      y: 12 * TILE + 4,
+      x: BASE_TILE.tx * TILE + 6,
+      y: BASE_TILE.ty * TILE + 4,
       dir: 2,
       speed: 0,
       team: 'enemy',

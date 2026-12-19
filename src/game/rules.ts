@@ -1,10 +1,10 @@
 import type { Dir, EnemyType, RoleId, SkillId } from '../types';
 
 export const TILE = 16;
-export const COLS = 13;
-export const ROWS = 13;
-export const FIELD_W = COLS * TILE;
-export const FIELD_H = ROWS * TILE;
+export const COLS = 21;
+export const ROWS = 15;
+export const FIELD_W = COLS * TILE;   // 336 逻辑 → 672 屏幕
+export const FIELD_H = ROWS * TILE;   // 240 逻辑 → 480 屏幕
 export const VIEW_W = 320;
 export const VIEW_H = 240;
 
@@ -174,9 +174,9 @@ export const MAX_ENEMIES_ON_SCREEN = 4;
 export const SPAWN_INTERVAL = 2.0;
 export const PLAYER_LIVES = 3;
 export const RESPAWN_SHIELD = 2;
-export const SPAWN_POINTS: ReadonlyArray<readonly [number, number]> = [[0, 0], [6, 0], [12, 0]];
-export const BASE_TILE = { tx: 6, ty: 12 } as const;
-export const PLAYER_START = { tx: 4, ty: 12 } as const;
+export const SPAWN_POINTS: ReadonlyArray<readonly [number, number]> = [[0, 0], [10, 0], [20, 0]];
+export const BASE_TILE = { tx: 10, ty: 14 } as const;
+export const PLAYER_START = { tx: 8, ty: 14 } as const;
 
 export const STAGE_MAX_ENEMIES = [3, 3, 4, 4, 4, 5];
 export const STAGE_SPAWN_BASE = 2.2;

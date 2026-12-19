@@ -18,16 +18,19 @@ export const TANK_COLORS = {
 
 export const FONT = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace';
 
-export const VIEW_W = 640;
-export const VIEW_H = 560;
+export const VIEW_W = 960;
+export const VIEW_H = 640;
 
-/** 战场：逻辑 208×208，屏幕按 2 倍放大 = 416×416 */
+/** 战场：逻辑 336×240，屏幕按 2 倍放大 = 672×480 */
 export const FIELD_X = 24;
 export const FIELD_Y = 48;
 export const SCALE = 2;
 
 /** 右侧 TANKS 面板 */
-export const PANEL = { x: 464, y: 48, w: 152, h: 416 } as const;
+export const PANEL = { x: 712, y: 48, w: 224, h: 480 } as const;
+
+/** 底部计分板 Y */
+export const SCORE_Y = 560;
 
 /** 可调风格参数：改视觉先改这里，再同步 docs/ART.md */
 export const STYLE = {
@@ -57,10 +60,10 @@ export function isCoarsePointer(): boolean {
 export const SKILL_TILE = { x: PANEL.x + 10, y: PANEL.y + 356, w: PANEL.w - 20, h: 28 } as const;
 
 /** 角色选择卡片布局（3×2） */
-export const ROLE_CARD = { x0: 34, y0: 88, w: 180, h: 168, gap: 16, rowGap: 14 } as const;
+export const ROLE_CARD = { x0: 194, y0: 104, w: 180, h: 184, gap: 16, rowGap: 14 } as const;
 
 /** 菜单页“角色”行命中区（触屏点击打开角色选择） */
-export const MENU_ROLE_BTN = { x: 170, y: 282, w: 300, h: 44 } as const;
+export const MENU_ROLE_BTN = { x: 330, y: 336, w: 300, h: 40 } as const;
 
 /** 点击坐标落在第几张角色卡（-1 = 未命中） */
 export function roleIndexAt(x: number, y: number): number {
@@ -78,5 +81,5 @@ export function roleIndexAt(x: number, y: number): number {
 export const APP_VERSION = 'v1.2.0';
 
 /** 移动端虚拟摇杆（左下）与开火按钮（右下） */
-export const JOY = { cx: 96, cy: 416, r: 48, knob: 20 } as const;
-export const FIRE_BTN = { cx: 392, cy: 420, r: 30 } as const;
+export const JOY = { cx: 110, cy: 448, r: 48, knob: 20 } as const;
+export const FIRE_BTN = { cx: 612, cy: 456, r: 30 } as const;

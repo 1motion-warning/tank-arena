@@ -36,7 +36,7 @@ describe('collision', () => {
   it('转向时贴齐 8px 格线', () => {
     const w = makeWorld();
     const t = w.player;
-    t.x = 4 * TILE + 3;
+    t.x = 8 * TILE + 3;
     t.y = 12 * TILE;
     t.dir = 1;
     tryMove(w.grid, t, 0, 0.016, []);

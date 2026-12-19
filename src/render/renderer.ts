@@ -6,7 +6,7 @@ import {
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../game/rules';
 import {
-  FIELD_X, FIELD_Y, FIRE_BTN, FONT, INK, INK_SOFT, JOY, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SKILL_TILE, STYLE,
+  FIELD_X, FIELD_Y, FIRE_BTN, FONT, INK, INK_SOFT, JOY, PAUSE_BTN, PANEL, PAPER, SCALE, ROLE_CARD, SCORE_Y, SKILL_TILE, STYLE,
   APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
 } from './theme';
 import { touchUi } from '../core/input';
@@ -86,42 +86,42 @@ export class Renderer {
       ctx.fillText(t, VIEW_W / 2, y);
     };
 
-    center('SEASON 01  ·  SMALL MAP  ·  SINGLE PLAYER', 44, `600 10px ${FONT}`, INK_SOFT);
+    center('SEASON 01  ·  SMALL MAP  ·  SINGLE PLAYER', 46, `600 10px ${FONT}`, INK_SOFT);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(200, 58);
-    ctx.lineTo(440, 58);
+    ctx.moveTo(380, 62);
+    ctx.lineTo(580, 62);
     ctx.stroke();
 
-    center('TANK ARENA', 160, `700 52px ${FONT}`, INK);
-    center('2D TANK BATTLE  ·  CANVAS EDITION', 202, `500 10px ${FONT}`, INK_SOFT);
+    center('TANK ARENA', 176, `700 60px ${FONT}`, INK);
+    center('2D TANK BATTLE  ·  CANVAS EDITION', 232, `500 11px ${FONT}`, INK_SOFT);
 
     if (game.mode !== 'campaign') {
       center(
         game.mode === 'endless' ? 'ENDLESS MODE' : `DAILY CHALLENGE  ${game.dailyKey}`,
-        226, `700 11px ${FONT}`, INK,
+        258, `700 12px ${FONT}`, INK,
       );
     }
 
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
-    ctx.strokeRect(200, 240, 240, 40);
+    ctx.strokeRect(360, 282, 240, 44);
     center(
       isCoarsePointer() ? 'TAP TO START' : 'PRESS ENTER TO START',
-      260, `700 13px ${FONT}`, INK,
+      304, `700 13px ${FONT}`, INK,
     );
 
     const roleDef = ROLES[game.role];
     const alias = roleDef.alias ? ` · ${roleDef.alias}` : '';
-    center(`ROLE  ${roleDef.name}${alias}    R  ${SKILLS[roleDef.skill].name}`, 296, `600 10px ${FONT}`, INK_SOFT);
-    center('C  CHANGE ROLE', 314, `500 9px ${FONT}`, INK_SOFT);
+    center(`ROLE  ${roleDef.name}${alias}    R  ${SKILLS[roleDef.skill].name}`, 344, `600 10px ${FONT}`, INK_SOFT);
+    center('C  CHANGE ROLE', 362, `500 9px ${FONT}`, INK_SOFT);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     ctx.fillStyle = INK;
     ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('CONTROLS', 150, 340);
+    ctx.fillText('CONTROLS', 300, 400);
 
     const controls: Array<[string, string]> = [
       ['WASD / ARROWS', 'MOVE'],
@@ -131,21 +131,21 @@ export class Renderer {
       ['[  ]', 'VOLUME'],
     ];
     ctx.font = `500 9px ${FONT}`;
-    let cy = 362;
+    let cy = 424;
     for (const [key, act] of controls) {
       ctx.fillStyle = INK;
       ctx.textAlign = 'left';
-      ctx.fillText(key, 150, cy);
+      ctx.fillText(key, 300, cy);
       ctx.fillStyle = INK_SOFT;
       ctx.textAlign = 'right';
-      ctx.fillText(act, 306, cy);
-      cy += 18;
+      ctx.fillText(act, 470, cy);
+      cy += 20;
     }
 
     ctx.textAlign = 'left';
     ctx.fillStyle = INK;
     ctx.font = `700 10px ${FONT}`;
-    ctx.fillText('ROLE', 360, 340);
+    ctx.fillText('ROLE', 560, 400);
 
     const roleRows: Array<[string, string]> = [
       ['NAME', roleDef.name],
@@ -154,27 +154,27 @@ export class Renderer {
       ['PASSIVE', roleDef.passive],
     ];
     ctx.font = `500 9px ${FONT}`;
-    let ry = 362;
+    let ry = 424;
     for (const [k, v] of roleRows) {
       ctx.fillStyle = INK_SOFT;
       ctx.textAlign = 'left';
-      ctx.fillText(k, 360, ry);
+      ctx.fillText(k, 560, ry);
       ctx.fillStyle = INK;
       ctx.textAlign = 'right';
-      ctx.fillText(v, 516, ry);
-      ry += 18;
+      ctx.fillText(v, 730, ry);
+      ry += 20;
     }
 
     if (isCoarsePointer()) {
-      center('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', 470, `500 9px ${FONT}`, INK_SOFT);
+      center('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', 540, `500 9px ${FONT}`, INK_SOFT);
     }
 
-    center(`BEST  ${String(game.best).padStart(5, '0')}`, 502, `700 13px ${FONT}`, INK);
+    center(`BEST  ${String(game.best).padStart(5, '0')}`, 580, `700 13px ${FONT}`, INK);
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 8px ${FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText('v2.0', 600, 536);
+    ctx.fillText('v2.0', 936, 616);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -186,12 +186,12 @@ export class Renderer {
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `700 22px ${FONT}`;
-    ctx.fillText('SELECT ROLE', VIEW_W / 2, 44);
+    ctx.font = `700 26px ${FONT}`;
+    ctx.fillText('SELECT ROLE', VIEW_W / 2, 52);
 
     ctx.fillStyle = INK_SOFT;
     ctx.font = `500 10px ${FONT}`;
-    ctx.fillText('← / →  MOVE      ENTER  CONFIRM      R  SKILL', VIEW_W / 2, 66);
+    ctx.fillText('← / →  MOVE      ENTER  CONFIRM      R  SKILL', VIEW_W / 2, 80);
 
     for (let i = 0; i < ROLE_IDS.length; i++) {
       const id = ROLE_IDS[i];
@@ -212,53 +212,53 @@ export class Renderer {
       ctx.fillStyle = INK;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.font = `700 16px ${FONT}`;
+      ctx.font = `700 17px ${FONT}`;
       ctx.fillText(def.name, x + 12, y + 12);
 
       ctx.fillStyle = INK_SOFT;
       ctx.font = `500 9px ${FONT}`;
-      ctx.fillText(def.alias || '—', x + 12, y + 34);
+      ctx.fillText(def.alias || '—', x + 12, y + 36);
 
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(x + 12, y + 52);
-      ctx.lineTo(x + ROLE_CARD.w - 12, y + 52);
+      ctx.moveTo(x + 12, y + 56);
+      ctx.lineTo(x + ROLE_CARD.w - 12, y + 56);
       ctx.stroke();
 
       ctx.fillStyle = INK;
-      ctx.font = `700 11px ${FONT}`;
-      ctx.fillText(`R  ${SKILLS[def.skill].name}`, x + 12, y + 62);
+      ctx.font = `700 12px ${FONT}`;
+      ctx.fillText(`R  ${SKILLS[def.skill].name}`, x + 12, y + 68);
       ctx.fillStyle = INK_SOFT;
       ctx.font = `500 9px ${FONT}`;
-      ctx.fillText(`CD ${SKILLS[def.skill].cd}s`, x + 12, y + 82);
-      ctx.fillText(def.passive, x + 12, y + 100);
+      ctx.fillText(`CD ${SKILLS[def.skill].cd}s`, x + 12, y + 90);
+      ctx.fillText(def.passive, x + 12, y + 110);
 
       if (current) {
         ctx.fillStyle = INK;
         ctx.font = `700 9px ${FONT}`;
-        ctx.fillText('CURRENT', x + 12, y + ROLE_CARD.h - 22);
+        ctx.fillText('CURRENT', x + 12, y + ROLE_CARD.h - 24);
       }
       if (selected) {
         ctx.fillStyle = TANK_COLORS.player;
-        ctx.fillRect(x + ROLE_CARD.w - 26, y + ROLE_CARD.h - 26, 14, 14);
+        ctx.fillRect(x + ROLE_CARD.w - 28, y + ROLE_CARD.h - 28, 16, 16);
         ctx.strokeStyle = INK;
         ctx.lineWidth = 1;
-        ctx.strokeRect(x + ROLE_CARD.w - 26, y + ROLE_CARD.h - 26, 14, 14);
+        ctx.strokeRect(x + ROLE_CARD.w - 28, y + ROLE_CARD.h - 28, 16, 16);
       }
     }
 
     const def = ROLES[ROLE_IDS[game.roleCursor]];
     ctx.textAlign = 'center';
     ctx.fillStyle = INK;
-    ctx.font = `700 13px ${FONT}`;
+    ctx.font = `700 14px ${FONT}`;
     ctx.fillText(
       `${def.name}${def.alias ? ' — ' + def.alias : ''}   ·   SKILL ${SKILLS[def.skill].name}`,
-      VIEW_W / 2, 492,
+      VIEW_W / 2, 548,
     );
     ctx.fillStyle = INK_SOFT;
-    ctx.font = `500 9px ${FONT}`;
-    ctx.fillText('ENTER 确认   ·   ESC 返回', VIEW_W / 2, 514);
+    ctx.font = `500 10px ${FONT}`;
+    ctx.fillText('ENTER 确认   ·   ESC 返回', VIEW_W / 2, 574);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -669,7 +669,7 @@ export class Renderer {
   /* ============ 底部计分板 ============ */
   private drawScoreboard(game: Game): void {
     const ctx = this.ctx;
-    const y = 490;
+    const y = SCORE_Y;
     const items = [
       { color: TANK_COLORS.player, label: 'PLAYER · SCORE', value: game.score },
       { color: TANK_COLORS.normal, label: 'NORMAL KILLS', value: game.kills.normal },
@@ -680,7 +680,7 @@ export class Renderer {
     ctx.textBaseline = 'top';
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      const x = 24 + i * 112;
+      const x = 24 + i * 160;
       this.drawGlyph(ctx, x, y + 2, it.color);
       ctx.fillStyle = INK;
       ctx.textAlign = 'left';
@@ -813,50 +813,42 @@ export class Renderer {
 
     let title = '';
     let hint = '';
-    if (game.phase === 'paused') {
-      title = 'PAUSED';
-      hint = isCoarsePointer() ? 'TAP TO RESUME' : 'PRESS P TO RESUME';
-    } else if (game.phase === 'levelClear') {
-      title = 'STAGE CLEAR';
-      hint = isCoarsePointer() ? 'TAP FOR NEXT STAGE' : 'PRESS ENTER FOR NEXT STAGE';
-    } else if (game.phase === 'gameOver') {
-      title = game.won ? 'YOU WIN' : 'GAME OVER';
-      hint = isCoarsePointer() ? 'TAP TO RESTART' : 'PRESS ENTER TO RESTART';
-    } else return;
+    if (game.phase === 'paused') { title = 'PAUSED'; hint = isCoarsePointer() ? 'TAP TO RESUME' : 'PRESS P TO RESUME'; }
+    else if (game.phase === 'levelClear') { title = 'STAGE CLEAR'; hint = isCoarsePointer() ? 'TAP FOR NEXT STAGE' : 'PRESS ENTER FOR NEXT STAGE'; }
+    else if (game.phase === 'gameOver') { title = game.won ? 'YOU WIN' : 'GAME OVER'; hint = isCoarsePointer() ? 'TAP TO RESTART' : 'PRESS ENTER TO RESTART'; }
+    else return;
 
     const ctx = this.ctx;
     ctx.fillStyle = `rgba(251, 251, 248, ${STYLE.overlayAlpha})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    // 居中卡片
-    const cx = 110;
-    const cy = 118;
-    const cw = 420;
-    const ch = 320;
+    const cw = 460;
+    const ch = 340;
+    const cx = (VIEW_W - cw) / 2;
+    const cy = (VIEW_H - ch) / 2 - 10;
+
     ctx.fillStyle = PAPER;
     ctx.fillRect(cx, cy, cw, ch);
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.strokeRect(cx, cy, cw, ch);
 
-    // 标题
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `700 28px ${FONT}`;
-    ctx.fillText(title, VIEW_W / 2, cy + 52);
+    ctx.font = `700 30px ${FONT}`;
+    ctx.fillText(title, VIEW_W / 2, cy + 56);
 
     const divider = (dy: number): void => {
       ctx.strokeStyle = INK;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(cx + 20, dy);
-      ctx.lineTo(cx + cw - 20, dy);
+      ctx.moveTo(cx + 24, dy);
+      ctx.lineTo(cx + cw - 24, dy);
       ctx.stroke();
     };
-    divider(cy + 84);
+    divider(cy + 92);
 
-    // 数据行
     const k = game.kills;
     const stage = game.mode === 'endless'
       ? `WAVE ${game.levelIndex + 1}`
@@ -870,27 +862,25 @@ export class Renderer {
     ];
 
     ctx.textBaseline = 'middle';
-    let ry = cy + 112;
+    let ry = cy + 122;
     for (const [label, value] of rows) {
       ctx.textAlign = 'left';
       ctx.fillStyle = INK_SOFT;
-      ctx.font = `600 10px ${FONT}`;
-      ctx.fillText(label, cx + 24, ry);
-
+      ctx.font = `600 11px ${FONT}`;
+      ctx.fillText(label, cx + 28, ry);
       ctx.textAlign = 'right';
       ctx.fillStyle = INK;
-      ctx.font = `700 12px ${FONT}`;
-      ctx.fillText(value, cx + cw - 24, ry);
-      ry += 30;
+      ctx.font = `700 13px ${FONT}`;
+      ctx.fillText(value, cx + cw - 28, ry);
+      ry += 34;
     }
 
-    divider(cy + 262);
+    divider(cy + 288);
 
-    // 底部提示
     ctx.textAlign = 'center';
     ctx.fillStyle = INK;
-    ctx.font = `600 11px ${FONT}`;
-    ctx.fillText(hint, VIEW_W / 2, cy + 292);
+    ctx.font = `600 12px ${FONT}`;
+    ctx.fillText(hint, VIEW_W / 2, cy + 316);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
