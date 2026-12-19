@@ -2,7 +2,7 @@ import type { EnemyType, Tank } from '../types';
 import type { Game } from '../game/game';
 import type { World } from '../game/world';
 import {
-  COLS, DIRS, FIELD_H, FIELD_W, ROWS, TILE,
+  COLS, DIRS, FIELD_H, FIELD_W, ROWS, SKILL_IDS, SKILLS, TILE,
   TILE_BASE, TILE_BRICK, TILE_GRASS, TILE_STEEL, TILE_WATER,
 } from '../game/rules';
 import {
@@ -65,38 +65,105 @@ export class Renderer {
     ctx.textBaseline = 'alphabetic';
   }
 
-  /* ============ 菜单页 ============ */
+  /* ============ 菜单页（T-018 改版） ============ */
   private drawMenu(game: Game): void {
     const ctx = this.ctx;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
 
-    ctx.fillStyle = INK;
-    ctx.font = `600 10px ${FONT}`;
-    ctx.fillText('SEASON 01  SMALL MAP  SINGLE PLAYER', VIEW_W / 2, 40);
+    const center = (t: string, y: number, font: string, color: string = INK): void => {
+      ctx.fillStyle = color;
+      ctx.font = font;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t, VIEW_W / 2, y);
+    };
 
-    ctx.font = `700 40px ${FONT}`;
-    ctx.fillText('TANK ARENA', VIEW_W / 2, VIEW_H / 2 - 34);
+    // 顶栏小字 + 分隔线
+    center('SEASON 01  ·  SMALL MAP  ·  SINGLE PLAYER', 44, `600 10px ${FONT}`, INK_SOFT);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(200, 58);
+    ctx.lineTo(440, 58);
+    ctx.stroke();
 
-    ctx.font = `500 12px ${FONT}`;
-    ctx.fillText('PRESS ENTER TO START', VIEW_W / 2, VIEW_H / 2 + 16);
+    // 标题 / 副标
+    center('TANK ARENA', 160, `700 52px ${FONT}`, INK);
+    center('2D TANK BATTLE  ·  CANVAS EDITION', 202, `500 10px ${FONT}`, INK_SOFT);
 
+    // 模式徽标
     if (game.mode !== 'campaign') {
-      ctx.font = `600 11px ${FONT}`;
-      ctx.fillText(
+      center(
         game.mode === 'endless' ? 'ENDLESS MODE' : `DAILY CHALLENGE  ${game.dailyKey}`,
-        VIEW_W / 2, VIEW_H / 2 + 42,
+        226, `700 11px ${FONT}`, INK,
       );
     }
 
-    ctx.fillStyle = INK_SOFT;
-    ctx.font = `500 9px ${FONT}`;
-    ctx.fillText('WASD / ARROWS  MOVE', VIEW_W / 2, VIEW_H / 2 + 70);
-    ctx.fillText('SPACE  FIRE      P  PAUSE      M  MUTE      [ ]  VOLUME      1-4  SKILLS', VIEW_W / 2, VIEW_H / 2 + 90);
+    // 开始框
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(200, 240, 240, 40);
+    center(
+      isCoarsePointer() ? 'TAP TO START' : 'PRESS ENTER TO START',
+      260, `700 13px ${FONT}`, INK,
+    );
 
-    if (isCoarsePointer()) {
-      ctx.fillText('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', VIEW_W / 2, VIEW_H / 2 + 110);
+    // 左列 CONTROLS
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = INK;
+    ctx.font = `700 10px ${FONT}`;
+    ctx.fillText('CONTROLS', 150, 312);
+
+    const controls: Array<[string, string]> = [
+      ['WASD / ARROWS', 'MOVE'],
+      ['SPACE', 'FIRE'],
+      ['P', 'PAUSE'],
+      ['M', 'MUTE'],
+      ['[  ]', 'VOLUME'],
+    ];
+    ctx.font = `500 9px ${FONT}`;
+    let cy = 336;
+    for (const [key, act] of controls) {
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'left';
+      ctx.fillText(key, 150, cy);
+      ctx.fillStyle = INK_SOFT;
+      ctx.textAlign = 'right';
+      ctx.fillText(act, 306, cy);
+      cy += 20;
     }
+
+    // 右列 SKILLS
+    ctx.textAlign = 'left';
+    ctx.fillStyle = INK;
+    ctx.font = `700 10px ${FONT}`;
+    ctx.fillText('SKILLS', 360, 312);
+
+    ctx.font = `500 9px ${FONT}`;
+    let sy = 336;
+    for (let i = 0; i < SKILL_IDS.length; i++) {
+      const id = SKILL_IDS[i];
+      ctx.fillStyle = INK;
+      ctx.textAlign = 'left';
+      ctx.fillText(`${i + 1}  ${SKILLS[id].name}`, 360, sy);
+      ctx.fillStyle = INK_SOFT;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${SKILLS[id].cd}s`, 516, sy);
+      sy += 20;
+    }
+
+    // 触屏提示
+    if (isCoarsePointer()) {
+      center('DRAG LEFT HALF TO MOVE   ·   HOLD RIGHT HALF TO FIRE', 440, `500 9px ${FONT}`, INK_SOFT);
+    }
+
+    // 底部 BEST + 版本
+    center(`BEST  ${String(game.best).padStart(5, '0')}`, 486, `700 13px ${FONT}`, INK);
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `500 8px ${FONT}`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('v1.2', 600, 526);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
@@ -565,27 +632,92 @@ export class Renderer {
     ctx.fill(); ctx.stroke();
   }
 
-  /* ============ 遮罩 ============ */
+  /* ============ 结算 / 暂停 / 过关 遮罩（T-018 改版） ============ */
   private drawOverlay(game: Game): void {
     if (game.phase === 'playing') return;
 
     let title = '';
-    let sub = '';
-    if (game.phase === 'paused') { title = 'PAUSED'; sub = 'PRESS P TO RESUME'; }
-    else if (game.phase === 'levelClear') { title = 'STAGE CLEAR'; sub = 'PRESS ENTER FOR NEXT STAGE'; }
-    else if (game.phase === 'gameOver') { title = game.won ? 'YOU WIN' : 'GAME OVER'; sub = 'PRESS ENTER TO RESTART'; }
-    else return;
+    let hint = '';
+    if (game.phase === 'paused') {
+      title = 'PAUSED';
+      hint = isCoarsePointer() ? 'TAP TO RESUME' : 'PRESS P TO RESUME';
+    } else if (game.phase === 'levelClear') {
+      title = 'STAGE CLEAR';
+      hint = isCoarsePointer() ? 'TAP FOR NEXT STAGE' : 'PRESS ENTER FOR NEXT STAGE';
+    } else if (game.phase === 'gameOver') {
+      title = game.won ? 'YOU WIN' : 'GAME OVER';
+      hint = isCoarsePointer() ? 'TAP TO RESTART' : 'PRESS ENTER TO RESTART';
+    } else return;
 
     const ctx = this.ctx;
     ctx.fillStyle = `rgba(251, 251, 248, ${STYLE.overlayAlpha})`;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
+    // 居中卡片
+    const cx = 110;
+    const cy = 118;
+    const cw = 420;
+    const ch = 320;
+    ctx.fillStyle = PAPER;
+    ctx.fillRect(cx, cy, cw, ch);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx, cy, cw, ch);
+
+    // 标题
     ctx.fillStyle = INK;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `700 34px ${FONT}`;
-    ctx.fillText(title, VIEW_W / 2, VIEW_H / 2 - 12);
-    ctx.font = `500 12px ${FONT}`;
-    ctx.fillText(sub, VIEW_W / 2, VIEW_H / 2 + 26);
+    ctx.font = `700 28px ${FONT}`;
+    ctx.fillText(title, VIEW_W / 2, cy + 52);
+
+    const divider = (dy: number): void => {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx + 20, dy);
+      ctx.lineTo(cx + cw - 20, dy);
+      ctx.stroke();
+    };
+    divider(cy + 84);
+
+    // 数据行
+    const k = game.kills;
+    const stage = game.mode === 'endless'
+      ? `WAVE ${game.levelIndex + 1}`
+      : `STAGE ${String(game.levelIndex + 1).padStart(2, '0')} / ${game.stageCount}`;
+    const rows: Array<[string, string]> = [
+      ['STAGE', stage],
+      ['SCORE', String(game.score).padStart(5, '0')],
+      ['KILLS', `N${k.normal} F${k.fast} H${k.heavy} T${k.turret} S${k.sniper} B${k.bomber}`],
+      ['TIME', formatTime(game.time)],
+      ['BEST', String(game.best).padStart(5, '0')],
+    ];
+
+    ctx.textBaseline = 'middle';
+    let ry = cy + 112;
+    for (const [label, value] of rows) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = INK_SOFT;
+      ctx.font = `600 10px ${FONT}`;
+      ctx.fillText(label, cx + 24, ry);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = INK;
+      ctx.font = `700 12px ${FONT}`;
+      ctx.fillText(value, cx + cw - 24, ry);
+      ry += 30;
+    }
+
+    divider(cy + 262);
+
+    // 底部提示
+    ctx.textAlign = 'center';
+    ctx.fillStyle = INK;
+    ctx.font = `600 11px ${FONT}`;
+    ctx.fillText(hint, VIEW_W / 2, cy + 292);
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
   }
 }
