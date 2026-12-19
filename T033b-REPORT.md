@@ -39,9 +39,9 @@
 - 木箱/岩石/桥/断桥：木箱两发 30 伤害破碎（60→30→0，grid 置 TILE_EMPTY）、岩石 999 伤害打不动、桥可过断桥阻挡 → `shot-terrain-crate.png`（完整）/ `shot-terrain-crate-broken.png`（破碎后）。
 - 无页面报错。
 
-## 5. 未解决问题（需 dsh 复核）
+## 5. 已解决：地雷绘制补回（用户 2026-12-19 确认）
 
-**地雷绘制被移除（产品代码回退，按原样落地未擅自补回）：** dsh 给的 `drawField` 整方法替换中不包含原 `for (const m of w.mines)` 地雷绘制循环。原版会在战场画地雷（黑色实心圆 + 红环）。照贴后地雷技能（SAPPER 的 MINE，T-016 引入）**功能仍在、逻辑仍生效，但地雷不再可见**。这是 dsh 新代码遗漏，非落地偏差。是否需要补回地雷绘制循环请 dsh 定夺；若补，建议在 `drawBushes(ctx, w)` 之后、小眼睛循环之前插入原 12 行绘制代码。
+**地雷绘制已补回：** 按交接单第④节给出的原 12 行代码，已在 `renderer.ts` 的 `drawField()` 中 `drawBushes(ctx, w)` 之后、小眼睛循环之前补回 `for (const m of w.mines)` 地雷绘制循环（黑色实心圆 + 红环）。地雷技能（SAPPER 的 MINE，T-016 引入）恢复可见。补回后重新验证：typecheck 0 错、test 15 文件 79/79 全绿、build 通过。此为清单外修正，经用户明确确认后落地。
 
 **其他：**
 - 无测试红、无 typecheck 错、无 build 失败。

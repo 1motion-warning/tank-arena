@@ -321,6 +321,19 @@ export class Renderer {
     this.drawPowerups(ctx, w);
     this.drawBushes(ctx, w);
 
+    // 地雷（SAPPER MINE，T-016）：黑色实心圆 + 红环
+    for (const m of w.mines) {
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc((m.x + 8) * S, (m.y + 8) * S, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = TANK_COLORS.normal;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc((m.x + 8) * S, (m.y + 8) * S, 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     // 小眼睛：隐藏敌人在玩家 2 格内
     for (const e of w.enemies) {
       if (!e.alive) continue;

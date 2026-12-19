@@ -24,20 +24,8 @@ typecheck 0 错 / test 15 文件 79/79 全绿（73+6）/ build 通过 34 modules
 - 木箱/岩石/桥/断桥：木箱两发 30 破碎（60→30→0，grid 置 TILE_EMPTY）、岩石 999 打不动、桥可过断桥阻挡 → shot-terrain-crate.png / shot-terrain-crate-broken.png
 - 无页面报错
 
-四、🔴 未解决问题（需你定夺，按原样落地未擅自补回）
-你给的新 drawField 整方法替换中**移除了原 for (const m of w.mines) 地雷绘制循环**。照贴后地雷技能（SAPPER 的 MINE，T-016 引入）功能/逻辑仍生效，但地雷不再可见（原版画黑色实心圆+红环）。这是新代码遗漏非落地偏差。若要补回，建议在小眼睛循环之前插入原 12 行绘制代码：
-  for (const m of w.mines) {
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.arc((m.x + 8) * S, (m.y + 8) * S, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = TANK_COLORS.normal;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc((m.x + 8) * S, (m.y + 8) * S, 5.5, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-请确认是否补回，我再改（属清单外修正，等你定夺）。
+四、✅ 地雷绘制已补回（你已确认，2026-12-19）
+你给的新 drawField 整方法替换中移除了原 for (const m of w.mines) 地雷绘制循环。经你确认后，已在 drawBushes(ctx, w) 之后、小眼睛循环之前补回原 12 行绘制代码（黑色实心圆 + 红环），地雷技能（SAPPER 的 MINE，T-016 引入）恢复可见。补回后重验：typecheck 0 错 / test 15 文件 79/79 全绿 / build 通过。属清单外修正、已落地。
 
 五、收尾
 - 单文件试玩版-坦克大战.html 已重建（55666 字节）
