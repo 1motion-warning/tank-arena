@@ -22,6 +22,9 @@ export interface Tank {
   dir: Dir;
   speed: number;
   hp: number;
+  maxHp: number;     // 最大生命
+  dmg: number;       // 每发子弹伤害
+  level: number;     // 等级
   cd: number;
   alive: boolean;
   fireRate: number;
@@ -40,6 +43,7 @@ export interface Bullet {
   team: Team;
   ownerId: number;
   alive: boolean;
+  dmg?: number;
 }
 
 export interface Powerup {

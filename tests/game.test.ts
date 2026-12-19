@@ -15,12 +15,28 @@ describe('game flow', () => {
     const e = makeTank(501, 'enemy', 0, 0, 'normal', ENEMY_STATS.normal);
     w.enemies.push(e);
 
-    const b: Bullet = { id: 900, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true };
+    const b: Bullet = { id: 900, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true, dmg: 999 };
     expect(hitTank(w, b)).toBe(true);
 
     expect(e.alive).toBe(false);
     expect(g.score).toBe(ENEMY_STATS.normal.score);
     expect(g.kills.normal).toBe(1);
+  });
+
+  it('分数满 300 玩家升到 2 级（最大 HP +5）', () => {
+    const g = new Game();
+    g.start();
+    const w = g.world!;
+    g.score = 250;
+
+    const e = makeTank(502, 'enemy', 0, 0, 'normal', ENEMY_STATS.normal);
+    w.enemies.push(e);
+    const b: Bullet = { id: 901, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true, dmg: 999 };
+    hitTank(w, b);
+
+    expect(g.score).toBe(350);
+    expect(w.player.level).toBe(2);
+    expect(w.player.maxHp).toBe(105);
   });
 
   it('基地被毁 → 下一次 update 进入 gameOver', () => {

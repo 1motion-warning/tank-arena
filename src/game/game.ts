@@ -5,7 +5,7 @@ import { createWorld, updateWorld, type World } from './world';
 import { updateParticles } from './systems/fx';
 import { canPlace } from './systems/movement';
 import { killTank } from './systems/combat';
-import { ENEMY_STATS, PLAYER_LIVES, PLAYER_START, RESPAWN_SHIELD, SPAWN_INTERVAL, TILE } from './rules';
+import { ENEMY_STATS, PLAYER_LIVES, PLAYER_START, RESPAWN_SHIELD, SPAWN_INTERVAL, TILE, playerLevel, tankStats } from './rules';
 import level01 from '../data/levels/level01.json';
 import level02 from '../data/levels/level02.json';
 import level03 from '../data/levels/level03.json';
@@ -51,6 +51,7 @@ export class Game {
         this.kills[kind] = (this.kills[kind] ?? 0) + 1;
         this.score += ENEMY_STATS[kind]?.score ?? 0;
         if (this.score > this.best) this.best = this.score;
+        this.applyPlayerLevel();
       }
     });
   }
@@ -95,6 +96,8 @@ export class Game {
     }
 
     const world = createWorld(parsed, this.bus, this.worldSeed(i));
+    const cycle2 = Math.floor(i / LEVEL_FILES.length);
+    world.enemyLevel = 1 + Math.floor((i % LEVEL_FILES.length) / 2) + cycle2;
 
     // 无尽：速度与刷怪节奏随轮次加难
     if (this.mode === 'endless' && cycle > 0) {
@@ -136,6 +139,23 @@ export class Game {
   /** 技能输入（T-016）：主循环下一次 update 消费 */
   requestSkill(id: SkillId): void {
     if (this.world && this.phase === 'playing') this.world.pendingSkill = id;
+  }
+
+  /** 战斗 2.0：分数达到阈值时按等级提升玩家属性 */
+  private applyPlayerLevel(): void {
+    const w = this.world;
+    if (!w || !w.player.alive) return;
+    const p = w.player;
+    const lv = playerLevel(this.score);
+    if (lv <= p.level) return;
+    const s = tankStats('player', lv);
+    const gain = s.maxHp - p.maxHp;
+    p.level = lv;
+    p.maxHp = s.maxHp;
+    p.dmg = s.dmg;
+    p.speed = s.speed;
+    p.fireRate = s.fireRate;
+    p.hp = Math.min(p.maxHp, p.hp + Math.max(0, gain));
   }
 
   update(dt: number, intent: Intent): void {
@@ -185,6 +205,7 @@ export class Game {
       p.y = y;
       p.dir = 0;
       p.alive = true;
+      p.hp = p.maxHp;
       p.shield = RESPAWN_SHIELD;
       p.cd = 0;
       this.respawnTimer = 0;

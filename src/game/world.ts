@@ -3,7 +3,7 @@ import { EventBus } from '../core/eventbus';
 import { Rng } from '../core/rng';
 import type { ParsedLevel } from './level';
 import { makeTank } from './entities';
-import { DASH_SPEED_MUL, PLAYER_START, PLAYER_STATS, SPAWN_INTERVAL, TILE } from './rules';
+import { DASH_SPEED_MUL, PLAYER_START, SPAWN_INTERVAL, TILE, tankStats } from './rules';
 import { tryMove } from './systems/movement';
 import { fire, updateBullets } from './systems/combat';
 import { updateEnemy } from './systems/ai';
@@ -28,6 +28,7 @@ export interface World {
   baseDestroyed: boolean;
   doubleShot: number;
   enemySpeedMul: number;
+  enemyLevel: number;
   spawnInterval: number;
   skillCd: Record<SkillId, number>;
   dashTimer: number;
@@ -47,7 +48,7 @@ export function createWorld(
     level,
     grid: level.grid.map(row => row.slice()),
     brickMask: level.brickMask.map(row => row.slice()),
-    player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', PLAYER_STATS),
+    player: makeTank(1, 'player', PLAYER_START.tx * TILE, PLAYER_START.ty * TILE, 'player', tankStats('player', 1)),
     enemies: [],
     bullets: [],
     powerups: [],
@@ -59,6 +60,7 @@ export function createWorld(
     baseDestroyed: false,
     doubleShot: 0,
     enemySpeedMul: 1,
+    enemyLevel: 1,
     spawnInterval: SPAWN_INTERVAL,
     skillCd: { dash: 0, mine: 0, artillery: 0, slow: 0 },
     dashTimer: 0,

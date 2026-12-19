@@ -63,6 +63,7 @@ describe('new enemy types (T-015)', () => {
     w.enemies.push(b);
     w.player.x = 6 * TILE;
     w.player.y = 10 * TILE;
+    w.player.hp = 30;
 
     updateEnemy(w, b, 1 / 60);
 

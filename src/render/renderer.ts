@@ -380,6 +380,22 @@ export class Renderer {
     ctx.arc(cx, cy, STYLE.turretRadius, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
+    // 血条（T-030）：血不满才画
+    if (t.hp < t.maxHp) {
+      const bw = 24;
+      const bh = 3;
+      const bx = cx - bw / 2;
+      const by = cy + half + 3;
+      const ratio = Math.max(0, Math.min(1, t.hp / Math.max(1, t.maxHp)));
+      ctx.fillStyle = WHITE;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = t.team === 'player' ? TANK_COLORS.player : TANK_COLORS[t.kind as EnemyType];
+      ctx.fillRect(bx, by, bw * ratio, bh);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, bw, bh);
+    }
+
     // 护盾
     if (t.shield > 0) {
       ctx.setLineDash([3, 3]);

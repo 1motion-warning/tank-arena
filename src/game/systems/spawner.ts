@@ -1,5 +1,5 @@
 import { makeTank } from '../entities';
-import { ENEMY_STATS, MAX_ENEMIES_ON_SCREEN, SPAWN_POINTS, TILE } from '../rules';
+import { MAX_ENEMIES_ON_SCREEN, SPAWN_POINTS, TILE, tankStats } from '../rules';
 import type { World } from '../world';
 import { canPlace } from './movement';
 
@@ -19,14 +19,8 @@ export function spawnEnemy(world: World): boolean {
     const others = world.enemies.filter(e => e.alive);
     if (world.player.alive) others.push(world.player);
     if (canPlace(world.grid, x, y, others)) {
-      const base = ENEMY_STATS[kind];
-      const stats = {
-        speed: base.speed * world.enemySpeedMul,
-        hp: base.hp,
-        fireRate: base.fireRate,
-        bulletSpeed: base.bulletSpeed,
-      };
-      world.enemies.push(makeTank(world.nextId++, 'enemy', x, y, kind, stats));
+      const stats = tankStats(kind, world.enemyLevel);
+      world.enemies.push(makeTank(world.nextId++, 'enemy', x, y, kind, stats, { level: world.enemyLevel }));
       world.spawnIndex++;
       return true;
     }

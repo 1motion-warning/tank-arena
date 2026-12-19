@@ -1,10 +1,11 @@
 import type { Mine, SkillId } from '../../types';
 import type { World } from '../world';
 import {
-  ARTILLERY_SHOTS, DASH_TIME, MINE_RADIUS, MINE_TTL, SKILLS, SKILL_IDS, SLOW_TIME,
+  ARTILLERY_DMG, ARTILLERY_SHOTS, DASH_TIME, MINE_DMG, MINE_RADIUS, MINE_TTL,
+  SKILLS, SKILL_IDS, SLOW_TIME,
 } from '../rules';
 import { explode } from './fx';
-import { killTank } from './combat';
+import { damageTank } from './combat';
 
 /** 释放技能：冷却中 / 玩家死亡则返回 false */
 export function useSkill(world: World, id: SkillId): boolean {
@@ -30,10 +31,8 @@ export function useSkill(world: World, id: SkillId): boolean {
       targets[j] = tmp;
     }
     for (const e of targets.slice(0, ARTILLERY_SHOTS)) {
-      e.hp -= 1;
       explode(world, e.x + 8, e.y + 8);
-      if (e.hp <= 0) killTank(world, e);
-      else world.bus.emit('tank:hit', { id: e.id, hp: e.hp });
+      damageTank(world, e, ARTILLERY_DMG);
     }
     world.shake = Math.max(world.shake, 4);
     return true;
@@ -69,7 +68,7 @@ export function updateSkills(world: World, dt: number): void {
         if (!e.alive) continue;
         const dx = e.x - m.x;
         const dy = e.y - m.y;
-        if (dx * dx + dy * dy <= MINE_RADIUS * MINE_RADIUS) killTank(world, e);
+        if (dx * dx + dy * dy <= MINE_RADIUS * MINE_RADIUS) damageTank(world, e, MINE_DMG);
       }
     } else {
       keep.push(m);

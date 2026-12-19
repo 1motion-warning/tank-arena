@@ -5,17 +5,22 @@ export interface TankStats {
   hp: number;
   fireRate: number;
   bulletSpeed: number;
+  dmg?: number;
 }
 
 export function makeTank(
   id: number, team: Team, x: number, y: number,
   kind: Tank['kind'], stats: TankStats,
+  init: { level?: number; dmg?: number; maxHp?: number } = {},
 ): Tank {
   return {
     id, team, kind, x, y,
     dir: team === 'player' ? 0 : 2,
     speed: stats.speed,
     hp: stats.hp,
+    maxHp: init.maxHp ?? stats.hp,
+    dmg: init.dmg ?? stats.dmg ?? 10,
+    level: init.level ?? 1,
     cd: 0,
     alive: true,
     fireRate: stats.fireRate,

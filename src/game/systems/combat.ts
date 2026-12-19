@@ -26,6 +26,7 @@ export function fire(world: World, t: Tank): void {
     team: t.team,
     ownerId: t.id,
     alive: true,
+    dmg: t.dmg,          // ← 新增
   });
   world.bus.emit('tank:fire', { id: t.id });
   if (t.team === 'player') world.shake = Math.max(world.shake, 1.2);
@@ -91,22 +92,31 @@ export function hitTile(world: World, b: Bullet): boolean {
   return false;
 }
 
+export function damageTank(world: World, t: Tank, dmg: number): void {
+  if (!t.alive) return;
+  t.hp -= dmg;
+  if (t.hp <= 0) {
+    killTank(world, t);
+  } else {
+    world.bus.emit('tank:hit', { id: t.id, hp: t.hp });
+  }
+}
+
 export function hitTank(world: World, b: Bullet): boolean {
+  const dmg = b.dmg ?? 1;
   if (b.team === 'player') {
     for (const e of world.enemies) {
       if (!e.alive || e.shield > 0) continue;
       if (rectOverlap(bulletBox(b), tankHitbox(e))) {
         b.alive = false;
-        e.hp -= 1;
-        if (e.hp <= 0) killTank(world, e);
-        else world.bus.emit('tank:hit', { id: e.id, hp: e.hp });
+        damageTank(world, e, dmg);
         return true;
       }
     }
   } else if (world.player.alive && world.player.shield <= 0 &&
              rectOverlap(bulletBox(b), tankHitbox(world.player))) {
     b.alive = false;
-    killTank(world, world.player);
+    damageTank(world, world.player, dmg);
     return true;
   }
   return false;

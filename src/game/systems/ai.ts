@@ -5,7 +5,7 @@ import {
 } from '../rules';
 import type { World } from '../world';
 import { canPlace, tryMove } from './movement';
-import { fire, killTank } from './combat';
+import { damageTank, fire, killTank } from './combat';
 
 /** 流场：每格到目标（基地相邻格 / 玩家所在格）的最小代价，不可达为 -1。 */
 export interface FlowField {
@@ -290,7 +290,8 @@ function updateBomber(world: World, e: Tank, dt: number): void {
   if (world.player.alive &&
       Math.abs(world.player.x - e.x) < 14 &&
       Math.abs(world.player.y - e.y) < 14) {
+    const dmg = e.dmg;
     killTank(world, e);
-    if (world.player.shield <= 0) killTank(world, world.player);
+    if (world.player.shield <= 0) damageTank(world, world.player, dmg);
   }
 }

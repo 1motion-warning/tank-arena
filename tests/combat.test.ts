@@ -33,7 +33,6 @@ describe('steel', () => {
     const w = makeWorld();
     const events: Array<{ tx: number; ty: number; destroyed: boolean }> = [];
     w.bus.on('tile:hit', (p) => events.push(p));
-
     expect(w.grid[4][1]).toBe(TILE_STEEL);
     const b = bulletAtTile(1, 4);
     expect(hitTile(w, b)).toBe(true);
@@ -49,7 +48,6 @@ describe('base', () => {
     const w = makeWorld();
     const got: Array<{ x: number; y: number }> = [];
     w.bus.on('base:destroyed', (p) => got.push(p));
-
     const b = bulletAtTile(6, 12);
     expect(hitTile(w, b)).toBe(true);
     expect(w.baseDestroyed).toBe(true);
@@ -71,6 +69,7 @@ describe('shield', () => {
       team: 'enemy',
       ownerId: 77,
       alive: true,
+      dmg: 999,
     };
     expect(hitTank(w, b)).toBe(false);
     expect(w.player.alive).toBe(true);
@@ -83,19 +82,23 @@ describe('shield', () => {
   });
 });
 
-describe('enemy hp', () => {
-  it('重甲需要 3 发子弹', () => {
+describe('enemy hp (T-030)', () => {
+  it('重甲 120 血，25 伤害需 5 发击杀', () => {
     const w = makeWorld();
     const e = makeTank(501, 'enemy', 0, 0, 'heavy', ENEMY_STATS.heavy);
     w.enemies.push(e);
 
-    for (let i = 0; i < 2; i++) {
-      const b: Bullet = { id: 900 + i, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true };
+    let shots = 0;
+    while (e.alive && shots < 50) {
+      const b: Bullet = {
+        id: 900 + shots, x: 4, y: 4, dir: 1, speed: 0,
+        team: 'player', ownerId: 1, alive: true, dmg: 25,
+      };
       expect(hitTank(w, b)).toBe(true);
-      expect(e.alive).toBe(true);
+      shots++;
     }
-    const last: Bullet = { id: 950, x: 4, y: 4, dir: 1, speed: 0, team: 'player', ownerId: 1, alive: true };
-    expect(hitTank(w, last)).toBe(true);
+
     expect(e.alive).toBe(false);
+    expect(shots).toBe(5);
   });
 });
