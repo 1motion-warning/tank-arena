@@ -29,3 +29,12 @@ FONT = ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace
 
 ## 7. 风格参数
 数值集中在 src/render/theme.ts 的 STYLE 对象（outline / tankHalf / bodyRadius / barrelLen / barrelWidth / turretRadius / nameFont / nameGap / fieldBorder / panelBorder / overlayAlpha）。改风格先改 STYLE，再同步本文件。
+
+## 8. 菜单 / 结算卡片（v1.2）
+- 菜单：顶栏小字 + 分隔线(200..440, y58) + 标题 700 52px(y160) + 副标(y202) + 开始框(200,240,240×40,2px)
+  + 左列 CONTROLS(150..306, y312 起 5 行, 行距 20) + 右列 SKILLS(360..516, y312 起 4 行, 行距 20)
+  + BEST(y486) + 版本号(y526, src/render/theme.ts 的 APP_VERSION)
+- 结算卡片：居中 420×320 @(110,118)，2px 黑边；标题 700 28px；分隔线(y+84, y+262)；
+  5 行数据（STAGE/SCORE/KILLS(六类 N/F/H/T/S/B)/TIME/BEST，行距 30）；底部分隔线 + 提示行(y+292)
+- 触屏(coarse pointer)提示用 TAP TO …，桌面用 PRESS …；endless 时 STAGE 行显示 WAVE n
+- 注：本节坐标为 drawMenu / drawOverlay 内硬编码，参考图到来临时按 STYLE 数字微调（T-012）。

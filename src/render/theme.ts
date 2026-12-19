@@ -60,3 +60,6 @@ export const SKILL_TILES: Array<{ id: SkillId; x: number; y: number; w: number; 
   { id: 'artillery', x: PANEL.x + 78,  y: PANEL.y + 356, w: 30, h: 24 },
   { id: 'slow',      x: PANEL.x + 112, y: PANEL.y + 356, w: 30, h: 24 },
 ];
+
+/** 应用版本（菜单右下角显示，升级时只改这一处） */
+export const APP_VERSION = 'v1.2.0';

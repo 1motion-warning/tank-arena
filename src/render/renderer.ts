@@ -7,7 +7,7 @@ import {
 } from '../game/rules';
 import {
   FIELD_X, FIELD_Y, FONT, INK, INK_SOFT, PAUSE_BTN, PANEL, PAPER, SCALE, SKILL_TILES, STYLE,
-  TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
+  APP_VERSION, TANK_COLORS, VIEW_H, VIEW_W, WHITE, isCoarsePointer,
 } from './theme';
 
 const KIND_LIST: EnemyType[] = ['normal', 'fast', 'heavy'];
@@ -163,7 +163,7 @@ export class Renderer {
     ctx.font = `500 8px ${FONT}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
-    ctx.fillText('v1.2', 600, 526);
+    ctx.fillText(APP_VERSION, 600, 526);
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
